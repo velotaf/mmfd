@@ -248,6 +248,10 @@ def load_cpu_miners():
 # Database path is defined in BASE_DIR above.
 STATUS_WINDOW = 24 * 60 * 60
 
+# These names identify system services in status_history. Miners must not use
+# them or their uptime figures would be mixed with the service's own events.
+RESERVED_SERVICE_NAMES = {"POOL", "PROXY", "NODE", "TELEMETRY"}
+
 
 # ============================================================
 # DATABASE
@@ -1665,20 +1669,19 @@ def api_miner_management():
     def valid_url(value):
         try:
             parsed = urlsplit(value)
-            return (
-                parsed.scheme in ("http", "https")
-                and bool(parsed.hostname)
-                and parsed.port is not None or (
-                    parsed.scheme in ("http", "https")
-                    and bool(parsed.hostname)
-                )
-            )
+            if parsed.scheme not in ("http", "https") or not parsed.hostname:
+                return False
+
+            # Accessing .port raises ValueError for out-of-range ports.
+            parsed.port
+            return True
         except (TypeError, ValueError):
             return False
 
     def save_config(cfg):
         backup_path = config_path + ".bak"
-        shutil.copy2(config_path, backup_path)
+        if not os.path.exists(backup_path):
+            shutil.copy2(config_path, backup_path)
 
         fd, temp_path = tempfile.mkstemp(
             prefix="power_config_",
@@ -1742,6 +1745,9 @@ def api_miner_management():
         if not name or len(name) > 40 or not re.fullmatch(r"[A-Za-z0-9_.-]+", name):
             return jsonify({"error": "Name must use letters, numbers, dots, underscores or hyphens"}), 400
 
+        if name.upper() in RESERVED_SERVICE_NAMES:
+            return jsonify({"error": "This miner name is reserved for a system service"}), 400
+
         all_names = [
             item.get("name", "").casefold()
             for group in ("cpus", "gpus")
@@ -1778,7 +1784,7 @@ def api_miner_management():
                 "name": name,
                 "watts": watts,
                 "url": url,
-                "telemetry": telemetry
+                "telemetry": telemetry.rstrip("/")
             }
 
         else:
@@ -1885,7 +1891,7 @@ def api_pool_config():
         try:
             with os.fdopen(fd, "w") as f:
                 json.dump(config, f, indent=2)
-                f.write("\\n")
+                f.write("\n")
 
             os.chmod(temp_path, 0o600)
             os.replace(temp_path, config_path)
@@ -1963,12 +1969,12 @@ def api_power_config():
                     cfg.get("electricity_rate", 0.09)
                 ),
                 "cpus": [
-                    {"name": item["name"], "watts": item["watts"]}
-                    for item in cfg["cpus"]
+                    {"name": item["name"], "watts": item.get("watts", 0)}
+                    for item in cfg.get("cpus", [])
                 ],
                 "gpus": [
-                    {"name": item["name"], "watts": item["watts"]}
-                    for item in cfg["gpus"]
+                    {"name": item["name"], "watts": item.get("watts", 0)}
+                    for item in cfg.get("gpus", [])
                 ]
             })
 

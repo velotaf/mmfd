@@ -7,19 +7,21 @@ __pycache__/
 venv/
 .venv/
 
-# Runtime database
+# Runtime database and SQLite sidecars
 *.db
+*.db-*
 *.sqlite
-*.sqlite3
+*.sqlite*
 
 # Personal configuration - NEVER COMMIT
 power_config.json
 pool_config.json
 infrastructure_config.json
 
-# Configuration backups
+# Configuration backups and atomic-write temp files
 *.bak
 *.before-*
+*.tmp
 
 # Local environment
 .env
