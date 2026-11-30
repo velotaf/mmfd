@@ -20,7 +20,7 @@ A self-hosted dashboard to monitor and manage a Monero mining farm, including CP
 ## Requirements
 
 - Linux (Debian or Ubuntu recommended).
-- Python 3.9 or newer.
+- Python 3.10 or newer (required by the pinned `requests` version).
 - Python virtual environment support.
 - Network access to your miners and Monero services.
 
@@ -52,7 +52,11 @@ Create your local configuration files:
 ```bash
 cp power_config.example.json power_config.json
 cp pool_config.example.json pool_config.json
+chmod 600 pool_config.json
 ```
+
+The dashboard loads Chart.js from a CDN for the hashrate chart, so that page
+needs internet access (or a locally served copy of Chart.js).
 
 Start the dashboard:
 
@@ -114,6 +118,7 @@ The following files are created or used locally and should not be committed:
 | `power_config.json` | Personal power configuration |
 | `pool_config.json` | Wallet and pool worker configuration |
 | `infrastructure_config.json` | Local proxy and node settings |
+| `*.bak`, `*.tmp` | Config backups and atomic-write temporary files |
 
 Example configuration files are provided in the repository.
 
@@ -126,11 +131,22 @@ See `requirements.txt` for exact versions.
 
 ## Security
 
-The dashboard does not include built-in authentication.
+The dashboard does not include built-in authentication, and all endpoints —
+including the ones that change config or reboot miners — are unauthenticated.
+By default `app.py` binds to `0.0.0.0`, so the dashboard is reachable from
+every interface on the host.
 
 **Do not expose it directly to the public internet.**
 
 Use a trusted private network, VPN, firewall, or authenticated reverse proxy to restrict access.
+
+## Running tests
+
+The regression tests use only the Python standard library:
+
+```bash
+python -m unittest discover -s tests -v
+```
 
 ## License
 
