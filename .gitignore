@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environments
+venv/
+.venv/
+
+# Runtime database
+*.db
+*.sqlite
+*.sqlite3
+
+# Personal configuration - NEVER COMMIT
+power_config.json
+pool_config.json
+infrastructure_config.json
+
+# Configuration backups
+*.bak
+*.before-*
+
+# Local environment
+.env

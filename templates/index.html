@@ -1,0 +1,4395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mining Farm Monitor</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+    * {
+        box-sizing: border-box;
+    }
+
+    html, body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background: #080808;
+        color: #d8d8d8;
+        font-family: "Courier New", monospace;
+    }
+
+    body {
+        overflow-y: auto;
+    }
+
+    .container {
+        width: min(1500px, 96%);
+        margin: 0 auto;
+        padding: 20px 0 40px;
+    }
+
+    /* HEADER */
+
+    header {
+        border: 1px solid #383838;
+        background: #0d0d0d;
+        padding: 16px 20px;
+        margin-bottom: 18px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .title {
+        color: #e87918;
+        font-size: 20px;
+        font-weight: bold;
+        letter-spacing: 2px;
+    }
+
+    .subtitle {
+        color: #777;
+        font-size: 11px;
+        margin-top: 4px;
+    }
+
+    .clock {
+        color: #777;
+        font-size: 12px;
+        text-align: right;
+    }
+
+    /* PANELS */
+
+    .top-grid > .panel:first-child {
+    grid-column:1 / -1;
+}
+
+.top-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+        margin-bottom: 18px;
+    }
+
+    .panel {
+        background: #0d0d0d;
+        border: 1px solid #383838;
+    }
+
+    .panel-header {
+        padding: 11px 14px;
+        border-bottom: 1px solid #303030;
+        color: #e87918;
+        font-size: 13px;
+        font-weight: bold;
+        letter-spacing: 1px;
+    }
+
+    .panel-body {
+        padding: 16px;
+    }
+
+    /* HASHRATE */
+
+    .hashrate-main {
+    font-size:48px;
+    font-weight:bold;
+    color:#e87918;
+    margin:0;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    min-height:110px;
+    border-right:1px solid #383838;
+    padding-right:28px;
+}
+
+    .hashrate-main span {
+    color:#ffffff;
+    font-size:16px;
+    font-weight:bold;
+    letter-spacing:2px;
+    margin-bottom:6px;
+}
+
+    .hashrate-grid {
+    display:grid;
+    grid-template-columns:repeat(5, 1fr);
+    gap:10px;
+    align-items:stretch;
+}
+
+    .metric {
+        border: 1px solid #292929;
+        background: #090909;
+        padding: 12px;
+        min-height: 70px;
+    }
+
+    .metric-label {
+        color: #777;
+        font-size: 10px;
+        margin-bottom: 8px;
+        letter-spacing: 1px;
+    }
+
+    .metric-value {
+    color:#ffffff;
+    font-size:17px;
+    font-weight:bold;
+}
+
+    .profit-value {
+        color: #e87918;
+    }
+
+    /* STATUS */
+
+    .status-list {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 9px;
+    }
+
+    .status-item {
+        border: 1px solid #292929;
+        background: #090909;
+        padding: 11px;
+    }
+
+    .status-name {
+        color: #777;
+        font-size: 10px;
+        margin-bottom: 7px;
+        letter-spacing: 1px;
+    }
+
+    .status-value {
+        font-size: 13px;
+        font-weight: bold;
+    }
+
+    .connected,
+    .active,
+    .online,
+    .synced {
+        color: #78a96b;
+    }
+
+    .offline {
+        color: #c9573d;
+    }
+
+    .degraded,
+    .syncing {
+        color: #d09b45;
+    }
+
+    .unknown {
+        color: #777;
+    }
+
+    /* HISTORY */
+
+    .history-panel {
+        margin-bottom: 18px;
+    }
+
+    .history-toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+    }
+
+    .range-buttons {
+        display: flex;
+        gap: 5px;
+    }
+
+    button {
+        font-family: "Courier New", monospace;
+        background: #111;
+        color: #888;
+        border: 1px solid #333;
+        padding: 6px 10px;
+        cursor: pointer;
+        font-size: 10px;
+    }
+
+    button:hover {
+        color: #e87918;
+        border-color: #e87918;
+    }
+
+    button.active {
+        color: #e87918;
+        border-color: #e87918;
+    }
+
+    .chart-wrapper {
+        position: relative;
+        height: 330px;
+    }
+
+    .low-stats {
+        display: flex;
+        gap: 25px;
+        margin-top: 12px;
+        color: #777;
+        font-size: 11px;
+    }
+
+    .low-stats strong {
+        color: #aaa;
+    }
+
+    /* MACHINES */
+
+    .machines-panel {
+        margin-bottom: 18px;
+    }
+
+    .machines-header {
+        display: grid;
+        grid-template-columns: 150px 100px 130px 120px 100px 1fr;
+        gap: 10px;
+        padding: 10px 14px;
+        border-bottom: 1px solid #303030;
+        color: #666;
+        font-size: 10px;
+    }
+
+    .miner {
+        border-bottom: 1px solid #252525;
+    }
+
+    .miner-row {
+        display: grid;
+        grid-template-columns: 150px 100px 130px 120px 100px 1fr;
+        gap: 10px;
+        padding: 13px 14px;
+        cursor: pointer;
+        align-items: center;
+        background: #0b0b0b;
+    }
+
+    .miner-row:hover {
+        background: #111;
+    }
+
+    .miner-name {
+        color: #ddd;
+        font-weight: bold;
+    }
+
+    .miner-hash {
+        color: #e87918;
+        font-weight: bold;
+    }
+
+    .miner-status {
+        font-size: 11px;
+        font-weight: bold;
+    }
+
+    .miner-small {
+        color: #777;
+        font-size: 11px;
+    }
+
+    .miner-ip {
+        color: #666;
+        font-size: 10px;
+        text-align: right;
+    }
+
+    /* MINER DETAILS */
+
+    .miner-details {
+        display: none;
+        background: #090909;
+        border-top: 1px solid #252525;
+        padding: 15px;
+    }
+
+    .miner-details.open {
+        display: block;
+    }
+
+    .tabs {
+        display: flex;
+        gap: 5px;
+        margin-bottom: 15px;
+    }
+
+    .tab {
+        padding: 6px 10px;
+        border: 1px solid #2c2c2c;
+        color: #777;
+        cursor: pointer;
+        font-size: 10px;
+    }
+
+    .tab.active {
+        border-color: #e87918;
+        color: #e87918;
+    }
+
+    .tab-content {
+        display: none;
+    }
+
+    .tab-content.active {
+        display: block;
+    }
+
+    .detail-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+    }
+
+    .detail {
+        border: 1px solid #242424;
+        padding: 10px;
+        background: #0c0c0c;
+    }
+
+    .detail-label {
+        color: #666;
+        font-size: 9px;
+        margin-bottom: 6px;
+    }
+
+    .detail-value {
+        color: #bbb;
+        font-size: 12px;
+        word-break: break-word;
+    }
+
+    .event-line {
+        border-bottom: 1px solid #202020;
+        padding: 7px 0;
+        color: #888;
+        font-size: 11px;
+    }
+
+    /* FOOTER */
+
+    footer {
+        color: #444;
+        font-size: 10px;
+        text-align: center;
+        padding-top: 10px;
+    }
+
+    /* RESPONSIVE */
+
+    @media (max-width: 900px) {
+        .top-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .hashrate-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .machines-header {
+            display: none;
+        }
+
+        .miner-row {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .miner-ip {
+            text-align: left;
+        }
+
+        .detail-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 900px) {
+        .top-grid > .panel:first-child .panel-body {
+            grid-template-columns:1fr;
+        }
+
+        .hashrate-main {
+            border-right:none;
+            border-bottom:1px solid #383838;
+            padding-right:0;
+            padding-bottom:18px;
+        }
+
+        .hashrate-grid {
+            grid-template-columns:repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 550px) {
+        .hashrate-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .status-list {
+            grid-template-columns: 1fr;
+        }
+
+        .detail-grid {
+            grid-template-columns: 1fr;
+        }
+
+        header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .clock {
+            text-align: left;
+        }
+    }
+
+/* ==========================================================
+   HASHRATE DASHBOARD FINAL LAYOUT
+   ========================================================== */
+
+.top-grid {
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:18px;
+    margin-bottom:18px;
+    align-items:start;
+}
+
+/* HASHRATE prend toute la largeur */
+.top-grid > .panel:first-child {
+    grid-column:1 / -1;
+}
+
+/* FARM + 5 métriques sur UNE SEULE ligne */
+.top-grid > .panel:first-child .panel-body {
+    display:grid;
+    grid-template-columns:minmax(250px, 1.15fr) minmax(0, 4fr);
+    gap:18px;
+    align-items:stretch;
+}
+
+/* Gros FARM */
+.top-grid > .panel:first-child .hashrate-main {
+    min-height:125px;
+    margin:0;
+    padding:10px 28px 10px 0;
+    border-right:1px solid #383838;
+
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:flex-start;
+
+    font-size:16px;
+    font-weight:bold;
+}
+
+/* Label FARM */
+.top-grid > .panel:first-child .hashrate-main > span:first-child {
+    color:#ffffff;
+    font-size:16px;
+    font-weight:bold;
+    letter-spacing:2px;
+    margin-bottom:6px;
+}
+
+/* Gros chiffre */
+.top-grid > .panel:first-child #farmHashrateMain {
+    color:#e87918;
+    font-size:48px;
+    font-weight:bold;
+    line-height:1.1;
+    letter-spacing:0;
+}
+
+/* 5 petites boîtes */
+.top-grid > .panel:first-child .hashrate-grid {
+    display:grid;
+    grid-template-columns:repeat(5, minmax(0, 1fr));
+    gap:10px;
+    align-items:stretch;
+}
+
+/* Valeurs plus visibles */
+.top-grid > .panel:first-child .metric-value {
+    color:#ffffff;
+    font-size:17px;
+    font-weight:bold;
+}
+
+/* Labels */
+.top-grid > .panel:first-child .metric-label {
+    color:#888888;
+}
+
+/* Le HASHRATE HISTORY et SYSTEM STATUS */
+.top-grid > .panel:nth-child(2),
+.top-grid > .history-panel {
+    width:100%;
+}
+
+/* Historique */
+.top-grid > .history-panel {
+    grid-column:2;
+    grid-row:2;
+}
+
+/* Status */
+.top-grid > .panel:nth-child(2) {
+    grid-column:1;
+    grid-row:2;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+
+    .top-grid {
+        grid-template-columns:1fr;
+    }
+
+    .top-grid > .panel:first-child {
+        grid-column:1;
+    }
+
+    .top-grid > .panel:first-child .panel-body {
+        grid-template-columns:1fr;
+    }
+
+    .top-grid > .panel:first-child .hashrate-main {
+        border-right:none;
+        border-bottom:1px solid #383838;
+        padding:10px 0 18px 0;
+    }
+
+    .top-grid > .panel:first-child .hashrate-grid {
+        grid-template-columns:repeat(2, 1fr);
+    }
+
+    .top-grid > .panel:nth-child(2),
+    .top-grid > .history-panel {
+        grid-column:1;
+        grid-row:auto;
+    }
+}
+
+@media (max-width: 550px) {
+
+    .top-grid > .panel:first-child .hashrate-grid {
+        grid-template-columns:1fr;
+    }
+
+    .top-grid > .panel:first-child #farmHashrateMain {
+        font-size:38px;
+    }
+}
+
+
+/* ============================================================
+   HASHRATE FINAL LAYOUT
+   ============================================================ */
+
+.top-grid {
+    display:grid;
+    grid-template-columns:26% 74%;
+    grid-template-rows:auto auto;
+    gap:18px;
+    margin-bottom:18px;
+    align-items:stretch;
+}
+
+/* HASHRATE : pleine largeur */
+.top-grid > .panel:first-child {
+    grid-column:1 / -1;
+    grid-row:1;
+    background:#252525;
+    color:#f0f0f0;
+    border:1px solid #383838;
+}
+
+.top-grid > .panel:first-child .panel-header {
+    background:#2d2d2d;
+    color:#e87918;
+    border-bottom:1px solid #414141;
+}
+
+.top-grid > .panel:first-child .panel-body {
+    background:#252525;
+    display:grid;
+    grid-template-columns:32% 68%;
+    gap:0;
+    align-items:stretch;
+    padding:20px;
+}
+
+/* ============================================================
+   FARM HASHRATE PRINCIPAL
+   ============================================================ */
+
+.top-grid > .panel:first-child .hashrate-main {
+    min-height:130px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:flex-start;
+    margin:0;
+    padding:10px 30px 10px 5px;
+    border-right:1px solid #414141;
+    color:#f0f0f0;
+}
+
+.top-grid > .panel:first-child .hashrate-main span:first-child {
+    color:#a0a0a0;
+    font-size:16px;
+    font-weight:bold;
+    letter-spacing:2px;
+    margin-bottom:4px;
+}
+
+.top-grid > .panel:first-child #farmHashrateMain {
+    color:#e87918;
+    font-size:48px;
+    font-weight:bold;
+    line-height:1.1;
+}
+
+
+.top-grid > .panel:first-child .hashrate-main {
+    min-height:160px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:flex-start;
+    gap:12px;
+    margin:0;
+    padding:10px 30px 10px 5px;
+    border-right:1px solid #414141;
+}
+
+.cpu-hashrate,
+.aggregated-hashrate {
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+}
+
+.cpu-hashrate > span:first-child,
+.aggregated-hashrate > span:first-child {
+    color:#a0a0a0;
+    font-size:13px;
+    font-weight:bold;
+    letter-spacing:2px;
+    margin-bottom:2px;
+}
+
+#farmHashrateMain {
+    color:#e87918;
+    font-size:30px;
+    font-weight:bold;
+    line-height:1.1;
+}
+
+#aggregatedHashrateMain {
+    color:#e87918;
+    font-size:48px;
+    font-weight:bold;
+    line-height:1.1;
+}
+
+/* ============================================================
+   5 MÉTRIQUES
+   ============================================================ */
+
+.top-grid > .panel:first-child .hashrate-grid {
+    display:grid;
+    grid-template-columns:repeat(5, minmax(0, 1fr));
+    gap:12px;
+    padding-left:18px;
+    align-items:stretch;
+}
+
+.top-grid > .panel:first-child .metric {
+    background:#292929;
+    border:1px solid #414141;
+    padding:14px;
+    min-height:90px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+}
+
+.top-grid > .panel:first-child .metric-label {
+    color:#a0a0a0;
+    font-size:10px;
+    margin-bottom:9px;
+    letter-spacing:1px;
+}
+
+.top-grid > .panel:first-child .metric-value {
+    color:#f0f0f0;
+    font-size:18px;
+    font-weight:bold;
+}
+
+/* CPU ET TOTAL DAILY PROFIT = VERT */
+.top-grid > .panel:first-child #dailyProfit {
+    color:#55b86a;
+}
+
+.top-grid > .panel:first-child #totalDailyProfit {
+    color:#55b86a;
+    font-size:24px;
+    font-weight:bold;
+}
+
+/* ============================================================
+   SYSTEM STATUS = 26%
+   HASHRATE HISTORY = 74%
+   ============================================================ */
+
+.top-grid > .panel:nth-child(2) {
+    grid-column:1;
+    grid-row:2;
+    width:100%;
+    height:100%;
+    box-sizing:border-box;
+}
+
+.top-grid > .history-panel {
+    grid-column:2;
+    grid-row:2;
+    width:100%;
+    height:100%;
+    margin:0;
+    box-sizing:border-box;
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+
+@media (max-width:1100px) {
+
+    .top-grid > .panel:first-child .panel-body {
+        grid-template-columns:1fr;
+    }
+
+    .top-grid > .panel:first-child .hashrate-main {
+        border-right:none;
+        border-bottom:1px solid #414141;
+        padding:10px 5px 20px 5px;
+        margin-bottom:18px;
+    }
+
+    .top-grid > .panel:first-child .hashrate-grid {
+        padding-left:0;
+    }
+}
+
+@media (max-width:800px) {
+
+    .top-grid {
+        grid-template-columns:1fr;
+    }
+
+    .top-grid > .panel:nth-child(2),
+    .top-grid > .history-panel {
+        grid-column:1;
+        grid-row:auto;
+    }
+
+    .top-grid > .panel:first-child .hashrate-grid {
+        grid-template-columns:repeat(2, 1fr);
+    }
+}
+
+@media (max-width:550px) {
+
+    .top-grid > .panel:first-child .hashrate-grid {
+        grid-template-columns:1fr;
+    }
+
+    .top-grid > .panel:first-child #farmHashrateMain {
+        font-size:38px;
+    }
+}
+
+
+/* INFRASTRUCTURE INPUTS */
+#infraProxyHost,
+#infraProxyPort,
+#infraNodeHost,
+#infraNodePort {
+    background: #20242b !important;
+    color: #ffffff !important;
+    border: 1px solid #454b55 !important;
+}
+
+#infraProxyHost:focus,
+#infraProxyPort:focus,
+#infraNodeHost:focus,
+#infraNodePort:focus {
+    outline: none;
+    border-color: #70c98a !important;
+}
+
+#infraProxyHost::placeholder,
+#infraProxyPort::placeholder,
+#infraNodeHost::placeholder,
+#infraNodePort::placeholder {
+    color: transparent !important;
+}
+
+</style>
+
+<style>
+/* SYSTEM STATUS : 6 éléments en colonne compacte */
+.top-grid > .panel:nth-child(2) {
+    align-self: start !important;
+    height: 182px !important;
+    min-height: 182px !important;
+}
+
+.top-grid > .panel:nth-child(2) .panel-body {
+    height: 136px !important;
+    min-height: 0 !important;
+    padding: 8px !important;
+}
+
+.top-grid > .panel:nth-child(2) .status-grid {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    grid-template-rows: repeat(6, 1fr) !important;
+    gap: 4px !important;
+    height: 100% !important;
+}
+
+.top-grid > .panel:nth-child(2) .status-item {
+    min-height: 0 !important;
+    padding: 5px 9px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+}
+
+.top-grid > .panel:nth-child(2) .status-label {
+    margin: 0 !important;
+}
+
+.top-grid > .panel:nth-child(2) .status-value {
+    margin: 0 !important;
+}
+</style>
+
+
+<style>
+/* SYSTEM STATUS = une seule colonne, même hauteur que la chart */
+.top-grid > .panel:nth-child(2) {
+    height: 365px !important;
+    min-height: 365px !important;
+    align-self: stretch !important;
+}
+
+.top-grid > .panel:nth-child(2) .panel-body {
+    height: calc(100% - 32px) !important;
+    min-height: 0 !important;
+    padding: 10px !important;
+    box-sizing: border-box !important;
+}
+
+.top-grid > .panel:nth-child(2) .status-grid {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    grid-template-rows: repeat(6, 1fr) !important;
+    gap: 6px !important;
+    width: 100% !important;
+    height: 100% !important;
+}
+
+.top-grid > .panel:nth-child(2) .status-item {
+    min-height: 0 !important;
+    height: auto !important;
+    padding: 7px 10px !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+}
+
+/* On garde la chart à la même hauteur */
+.top-grid > .history-panel {
+    height: 365px !important;
+    min-height: 365px !important;
+}
+</style>
+
+
+<style>
+/* SYSTEM STATUS : 1 colonne verticale */
+.status-list {
+    grid-template-columns: 1fr !important;
+    grid-template-rows: repeat(6, 1fr) !important;
+    gap: 7px !important;
+    height: 100% !important;
+}
+
+.status-item {
+    min-height: 0 !important;
+    padding: 8px 10px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+}
+
+.status-name {
+    margin-bottom: 0 !important;
+}
+</style>
+
+
+<style>
+/* HASHRATE HISTORY : tout doit rester dans son panneau */
+.history-panel {
+    overflow: hidden !important;
+}
+
+.history-panel .panel-body {
+    padding: 12px !important;
+    box-sizing: border-box !important;
+}
+
+.history-panel .history-toolbar {
+    margin-bottom: 8px !important;
+}
+
+.history-panel .chart-wrapper {
+    height: 225px !important;
+}
+
+.history-panel .low-stats {
+    margin-top: 8px !important;
+}
+
+
+/* CONNECTED MACHINES : un peu plus d'espace */
+.machines-panel {
+    min-height: 420px !important;
+}
+
+
+/* FUTURE TEMPERATURE COLUMN */
+.machines-header,
+.miner-row {
+    grid-template-columns:
+        120px
+        90px
+        120px
+        100px
+        100px
+        90px
+        minmax(180px, 1fr)
+        80px !important;
+}
+
+.miner-temperature {
+    color: #e87918;
+    font-size: 11px;
+    font-weight: bold;
+}
+
+.miner-reboot {
+    text-align: center;
+}
+
+.reboot-button {
+    color: #c9573d;
+    border: 1px solid #4a2923;
+    background: #111;
+    padding: 5px 8px;
+    font-family: "Courier New", monospace;
+    font-size: 9px;
+    cursor: pointer;
+}
+
+.reboot-button:hover {
+    color: #e87918;
+    border-color: #e87918;
+    background: #181818;
+}
+</style>
+
+
+<style>
+/* GPU MINERS */
+.gpu-panel {
+    margin-top: 28px;
+    border: 1px solid #49301e;
+    background: #090909;
+}
+
+.gpu-overview {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    padding: 16px;
+}
+
+.gpu-stat {
+    background: #111;
+    border: 1px solid #292019;
+    padding: 13px;
+    min-width: 0;
+}
+
+.gpu-stat-label {
+    color: #888;
+    font-size: 10px;
+    margin-bottom: 8px;
+}
+
+.gpu-stat-value {
+    color: #e87918;
+    font-size: 19px;
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
+.gpu-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+    gap: 14px;
+    padding: 16px;
+}
+
+.gpu-card {
+    background: #101010;
+    border: 1px solid #34302b;
+    padding: 16px;
+    min-width: 0;
+}
+
+.gpu-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid #30251c;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+}
+
+.gpu-card-name {
+    color: #e87918;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.gpu-badge {
+    font-size: 10px;
+    padding: 5px 8px;
+    border: 1px solid #555;
+}
+
+.gpu-badge.active { color: #70c98a; border-color: #285b36; }
+.gpu-badge.degraded { color: #e8ad48; border-color: #70501f; }
+.gpu-badge.offline { color: #e05b4e; border-color: #6b2924; }
+
+.gpu-main-hash {
+    font-size: 27px;
+    font-weight: bold;
+    color: #e87918;
+    margin: 12px 0 18px;
+}
+
+.gpu-data-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.gpu-data {
+    border-top: 1px solid #292929;
+    padding-top: 9px;
+    min-width: 0;
+}
+
+.gpu-data-label {
+    color: #777;
+    font-size: 9px;
+    margin-bottom: 5px;
+}
+
+.gpu-data-value {
+    color: #ddd;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.gpu-details {
+    margin-top: 15px;
+    border-top: 1px solid #30251c;
+    padding-top: 12px;
+}
+
+.gpu-details summary {
+    cursor: pointer;
+    color: #e87918;
+    font-size: 11px;
+}
+
+.gpu-events {
+    margin-top: 10px;
+    color: #aaa;
+    font-size: 10px;
+    line-height: 1.8;
+}
+
+.gpu-watchdog {
+    margin-top: 12px;
+    color: #999;
+    font-size: 10px;
+}
+
+@media(max-width: 800px) {
+    .gpu-overview { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+
+<style>
+#currentPower, #electricityCost {
+    color: #e05b5b;
+    font-size: 24px;
+    font-weight: bold;
+}
+</style>
+
+<style>
+.power-config-panel {
+    margin: 20px 0;
+    background: #0d0d0d;
+    border: 1px solid #383838;
+}
+
+.power-config-panel > summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.power-config-panel > summary::-webkit-details-marker {
+    display: none;
+}
+
+.power-config-panel > summary::after {
+    content: "[+]";
+    color: #e87918;
+}
+
+.power-config-panel[open] > summary::after {
+    content: "[-]";
+}
+
+.power-config-group {
+    margin-bottom: 24px;
+}
+
+.power-config-group h3 {
+    color: #e87918;
+    font-size: 12px;
+    border-bottom: 1px solid #30251c;
+    padding-bottom: 9px;
+    margin-bottom: 12px;
+}
+
+.power-config-row {
+    display: grid;
+    grid-template-columns: 1fr 140px;
+    align-items: center;
+    gap: 15px;
+    padding: 8px 0;
+    border-bottom: 1px solid #222;
+}
+
+.power-config-name {
+    color: #ccc;
+    font-size: 12px;
+}
+
+.power-config-input {
+    width: 100%;
+    box-sizing: border-box;
+    background: #080808;
+    color: #e87918;
+    border: 1px solid #444;
+    padding: 8px;
+    font-family: "Courier New", monospace;
+    font-size: 12px;
+}
+
+.power-config-rate {
+    max-width: 180px;
+}
+
+.power-config-actions {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+}
+
+#powerConfigStatus {
+    font-size: 11px;
+    color: #70c98a;
+}
+
+
+/* MINER MANAGEMENT - matches the existing Power Consumption panel */
+.miner-management-body {
+    padding: 26px;
+}
+
+#minerManagementPanel .power-config-group {
+    margin-bottom: 32px;
+}
+
+#powerConfigPanel .panel-body {
+    padding: 12px 18px;
+}
+
+#powerConfigPanel .power-config-group {
+    margin-bottom: 14px;
+}
+.miner-management-list {
+    margin-bottom: 22px;
+}
+.miner-management-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #222;
+    color: #ccc;
+    font-size: 12px;
+}
+.miner-management-details {
+    color: #777;
+    font-size: 11px;
+    margin-top: 4px;
+    overflow-wrap: anywhere;
+}
+.miner-management-buttons {
+    display: flex;
+    gap: 7px;
+}
+.miner-management-buttons button,
+.miner-management-submit {
+    background: #171717;
+    color: #e87918;
+    border: 1px solid #444;
+    padding: 7px 11px;
+    font-family: "Courier New", monospace;
+    font-size: 11px;
+    cursor: pointer;
+}
+.miner-management-buttons button:hover,
+.miner-management-submit:hover {
+    border-color: #e87918;
+}
+.miner-management-form {
+    border-top: 1px solid #30251c;
+    padding-top: 16px;
+}
+.miner-management-form h3 {
+    color: #e87918;
+    font-size: 12px;
+    margin: 0 0 14px;
+}
+.miner-management-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+.miner-management-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: #aaa;
+    font-size: 11px;
+}
+.miner-management-field input,
+.miner-management-field select {
+    width: 100%;
+    box-sizing: border-box;
+    background: #080808;
+    color: #e87918;
+    border: 1px solid #444;
+    padding: 9px;
+    font-family: "Courier New", monospace;
+    font-size: 12px;
+}
+.miner-management-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+}
+#minerManagementStatus {
+    color: #70c98a;
+    font-size: 11px;
+}
+@media(max-width: 600px) {
+    .miner-management-fields {
+        grid-template-columns: 1fr;
+    }
+    .miner-management-item {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media(max-width: 600px) {
+    .power-config-row {
+        grid-template-columns: 1fr 100px;
+    }
+}
+</style>
+
+<style>
+.header-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    min-width: 190px;
+}
+.currency-control {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.currency-control label {
+    color: #888;
+    font-size: 10px;
+    letter-spacing: 1px;
+}
+.currency-select {
+    background: #080808;
+    color: #e87918;
+    border: 1px solid #444;
+    padding: 7px 10px;
+    font-family: "Courier New", monospace;
+    font-size: 12px;
+}
+.currency-status {
+    max-width: 420px;
+    color: #888;
+    font-size: 10px;
+    text-align: right;
+}
+.currency-status.warning {
+    color: #e05b5b;
+}
+.power-rate-row {
+    grid-template-columns: 1fr 140px 100px;
+}
+.power-config-currency {
+    max-width: 100px;
+}
+@media (max-width: 600px) {
+    .power-rate-row {
+        grid-template-columns: 1fr 90px 80px;
+        gap: 8px;
+    }
+}
+@media (max-width: 550px) {
+    .header-controls {
+        align-items: flex-start;
+        width: 100%;
+    }
+    .currency-status {
+        text-align: left;
+    }
+}
+</style>
+
+
+<style>
+/* MINER MANAGEMENT / POWER CONSUMPTION */
+.top-grid > .miner-power-layout {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+}
+
+.miner-power-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 18px;
+    width: 100%;
+    align-items: start;
+}
+
+.miner-power-layout > .power-config-panel {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.miner-power-layout .power-config-row {
+    grid-template-columns: minmax(0, 1fr) minmax(75px, 110px);
+    gap: 8px;
+}
+
+.miner-power-layout .power-config-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.miner-power-layout .power-config-input {
+    min-width: 0;
+}
+
+
+#poolSetupPanel .panel-body {
+    padding: 12px 18px;
+}
+
+#poolSetupPanel .power-config-group {
+    margin-bottom: 16px;
+}
+
+.pool-config-field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    color: #aaa;
+    font-size: 11px;
+}
+
+#poolConfigWallet,
+#poolConfigWorkers {
+    width: 100%;
+    box-sizing: border-box;
+    background: #080808;
+    color: #e87918;
+    border: 1px solid #444;
+    padding: 9px;
+    font-family: "Courier New", monospace;
+    font-size: 12px;
+}
+
+#poolConfigWorkers {
+    min-height: 100px;
+    resize: vertical;
+}
+
+#poolSetupPanel .power-config-actions button {
+    cursor: pointer;
+}
+
+#poolConfigStatus {
+    font-size: 11px;
+    color: #70c98a;
+}
+
+@media (max-width: 700px) {
+    .miner-power-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* PRIVACY MODE */
+.privacy-toggle {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #080808;
+    border: 1px solid #444;
+    color: #e87918;
+    cursor: pointer;
+    padding: 6px;
+}
+.privacy-toggle:hover {
+    border-color: #e87918;
+}
+.privacy-toggle svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.privacy-ip-mask {
+    letter-spacing: 2px;
+    color: #e87918;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- HEADER -->
+
+    <header>
+        <div>
+            <div class="title">MINING FARM MONITOR</div>
+            <div class="subtitle">LOCAL TELEMETRY // XMRIG // MONERO</div>
+        </div>
+
+        <div class="header-controls">
+            <div class="currency-control">
+                <label for="displayCurrency">DISPLAY CURRENCY</label>
+                <select id="displayCurrency" class="currency-select">
+                    <option value="CAD">CAD</option>
+                    <option value="USD">USD</option>
+                    <option value="EUR">EUR</option>
+                    <option value="GBP">GBP</option>
+                    <option value="BTC">BTC</option>
+                    <option value="XMR">XMR</option>
+                </select>
+<button type="button" id="privacyModeToggle"
+        class="privacy-toggle" aria-label="Hide IP addresses"
+        aria-pressed="false" title="Privacy Mode">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/>
+        <circle cx="12" cy="12" r="3"/>
+    </svg>
+</button>
+
+            </div>
+            <div id="currencyStatus" class="currency-status" aria-live="polite"></div>
+            <div class="clock" id="clock">--</div>
+        </div>
+    </header>
+
+
+    <!-- TOP -->
+
+    <div class="top-grid">
+
+        <!-- HASHRATE -->
+
+        <div class="panel">
+
+            <div class="panel-header">
+                HASHRATE
+            </div>
+
+            <div class="panel-body">
+
+                <span id="farmHashrate" style="display:none">--</span>
+
+                <div class="hashrate-main">
+                    <div class="cpu-hashrate">
+                        <span>CPU HASHRATE</span>
+                        <span id="farmHashrateMain">--</span>
+                    </div>
+                    <div class="aggregated-hashrate">
+                        <span>AGGREGATED HASHRATE</span>
+                        <span id="aggregatedHashrateMain">--</span>
+                    </div>
+                </div>
+
+                <div class="hashrate-grid">
+
+                    <div class="metric">
+                        <div class="metric-label">
+                            POOL HASHRATE
+                        </div>
+                        <div class="metric-value"
+                             id="poolHashrate">
+                            --
+                        </div>
+                    </div>
+
+                    <div class="metric">
+                        <div class="metric-label">
+                            NETWORK HASHRATE
+                        </div>
+                        <div class="metric-value"
+                             id="networkHashrate">
+                            --
+                        </div>
+                    </div>
+
+                    <div class="metric">
+                        <div class="metric-label">
+                            XMR PRICE
+                        </div>
+                        <div class="metric-value"
+                             id="xmrPrice">
+                            --
+                        </div>
+                    </div>
+
+                    <div class="metric">
+                        <div class="metric-label">
+                            DAILY REWARD
+                        </div>
+                        <div class="metric-value"
+                             id="dailyReward">
+                            --
+                        </div>
+                    </div>
+
+                    <div class="metric">
+                        <div class="metric-label">
+                            CPU DAILY PROFIT
+                        </div>
+                        <div class="metric-value profit-value"
+                             id="dailyProfit">
+                            --
+                        </div>
+                    </div>
+
+                    <div class="metric">
+                        <div class="metric-label">GPU DAILY REWARD</div>
+                        <div class="metric-value" id="gpuDailyReward">--</div>
+                    </div>
+
+                    <div class="metric">
+                        <div class="metric-label">TOTAL DAILY REWARD</div>
+                        <div class="metric-value" id="totalDailyReward">--</div>
+                    </div>
+
+                    <div class="metric">
+                        <div class="metric-label">TOTAL DAILY PROFIT</div>
+                        <div class="metric-value profit-value" id="totalDailyProfit">--</div>
+                    </div>
+
+                   <div class="metric">
+                       <div class="metric-label">CURRENT POWER</div>
+                       <div class="metric-value" id="currentPower">--</div>
+                   </div>
+                   <div class="metric">
+                       <div class="metric-label">ELECTRICITY COST</div>
+                       <div class="metric-value" id="electricityCost">--</div>
+                   </div>
+
+
+                </div>
+
+            </div>
+        </div>
+
+
+        <!-- SYSTEM STATUS -->
+
+        <div class="panel">
+
+            <div class="panel-header">
+                SYSTEM STATUS
+            </div>
+
+            <div class="panel-body">
+
+                <div class="status-list">
+
+                    <div class="status-item">
+                        <div class="status-name">
+                            TELEMETRY
+                        </div>
+                        <div class="status-value"
+                             id="telemetryStatus">
+                            --
+                        </div>
+                    </div>
+
+                    <div class="status-item">
+                        <div class="status-name">
+                            MINERS
+                        </div>
+                        <div class="status-value"
+                             id="minersStatus">
+                            --
+                        </div>
+                    </div>
+
+                    <div class="status-item">
+                        <div class="status-name">
+                            POOL
+                        </div>
+                        <div class="status-value"
+                             id="poolStatus">
+                            --
+                        </div>
+                    </div>
+
+                    <div class="status-item">
+                        <div class="status-name">
+                            PROXY
+                        </div>
+                        <div class="status-value"
+                             id="proxyStatus">
+                            --
+                        </div>
+                    </div>
+
+                    <div class="status-item">
+                        <div class="status-name">
+                            NODE
+                        </div>
+                        <div class="status-value"
+                             id="nodeStatus">
+                            --
+                        </div>
+                    </div>
+
+                    <div class="status-item">
+                        <div class="status-name">
+                            LAST UPDATE
+                        </div>
+                        <div class="status-value"
+                             id="lastUpdate">
+                            --
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+
+    
+
+
+
+<div class="miner-power-layout">
+<details class="panel power-config-panel" id="minerManagementPanel">
+    <summary class="panel-header">
+        MINER MANAGEMENT
+    </summary>
+    <div class="panel-body miner-management-body">
+        <div class="power-config-group">
+            <h3>CPU MINERS</h3>
+            <div id="managedCpuMiners" class="miner-management-list"></div>
+        </div>
+
+        <div class="power-config-group">
+            <h3>GPU MINERS</h3>
+            <div id="managedGpuMiners" class="miner-management-list"></div>
+        </div>
+
+        <div class="miner-management-form">
+            <h3 id="minerManagementFormTitle">ADD MINER</h3>
+
+            <form id="minerManagementForm">
+                <input type="hidden" id="minerManagementOldName">
+
+                <div class="miner-management-fields">
+                    <label class="miner-management-field">
+                        CATEGORY
+                        <select id="minerManagementCategory">
+                            <option value="cpus">CPU MINER</option>
+                            <option value="gpus">GPU MINER</option>
+                        </select>
+                    </label>
+
+                    <label class="miner-management-field">
+                        MINER NAME
+                        <input id="minerManagementName" required maxlength="40"
+                               pattern="[A-Za-z0-9_.-]+"
+                               placeholder="e.g. 7900x">
+                    </label>
+
+                    <label class="miner-management-field">
+                        POWER (WATTS)
+                        <input id="minerManagementWatts" type="number"
+                               min="0" step="0.1" required placeholder="150">
+                    </label>
+
+                    <label class="miner-management-field" id="minerManagementTypeField">
+                        GPU MINER SOFTWARE
+                        <select id="minerManagementType">
+                            <option value="srbminer">SRBMINER</option>
+                            <option value="bzminer">BZMINER</option>
+                        </select>
+                    </label>
+
+                    <label class="miner-management-field" id="minerManagementUrlField">
+                        XMRIG SUMMARY URL
+                        <input id="minerManagementUrl" type="url">
+                    </label>
+
+                    <label class="miner-management-field" id="minerManagementHostField">
+                        GPU HOST IP
+                        <input id="minerManagementHost">
+                    </label>
+
+                    <label class="miner-management-field">
+                        TELEMETRY URL
+                        <input id="minerManagementTelemetry" type="url">
+                    </label>
+                </div>
+
+                <div class="miner-management-actions">
+                    <button type="submit" class="miner-management-submit"
+                            id="minerManagementSave">ADD MINER</button>
+                    <button type="button" class="miner-management-submit"
+                            id="minerManagementCancel" style="display:none">
+                        CANCEL
+                    </button>
+                    <span id="minerManagementStatus"></span>
+                </div>
+            </form>
+        </div>
+    </div>
+</details>
+
+<details class="panel power-config-panel" id="powerConfigPanel">
+    <summary class="panel-header">
+        POWER CONSUMPTION
+    </summary>
+
+    <div class="panel-body">
+        <div class="power-config-group">
+            <h3>CPU MINERS</h3>
+            <div id="powerCpuRows"></div>
+        </div>
+
+        <div class="power-config-group">
+            <h3>GPU MINERS</h3>
+            <div id="powerGpuRows"></div>
+        </div>
+
+        <div class="power-config-group">
+            <h3>ELECTRICITY RATE</h3>
+            <div class="power-config-row power-rate-row">
+                <label class="power-config-name" for="powerConfigRate">
+                    RATE / kWh
+                </label>
+                <input
+                    class="power-config-input power-config-rate"
+                    id="powerConfigRate"
+                    type="number"
+                    min="0"
+                    step="0.001"
+                >
+            </div>
+        </div>
+
+        <div class="power-config-actions">
+            <button type="button" id="savePowerConfig">
+                SAVE CHANGES
+            </button>
+            <span id="powerConfigStatus"></span>
+        </div>
+    </div>
+</details>
+
+<details class="panel power-config-panel" id="poolSetupPanel">
+    <summary class="panel-header">POOL SETUP &amp; INFRASTRUCTURE</summary>
+
+    <div class="panel-body">
+        <div class="power-config-group">
+            <h3>MONEROOCEAN WALLET</h3>
+
+            <label class="pool-config-field" for="poolConfigWallet">
+                WALLET ADDRESS
+                <input
+                    id="poolConfigWallet"
+                    type="text"
+                    autocomplete="off"
+                    spellcheck="false"
+                    maxlength="200"
+                    placeholder="MoneroOcean wallet address"
+                >
+            </label>
+        </div>
+
+        <div class="power-config-group">
+            <h3>GPU WORKER NAMES</h3>
+
+            <label class="pool-config-field" for="poolConfigWorkers">
+                ONE WORKER NAME PER LINE
+                <textarea
+                    id="poolConfigWorkers"
+                    placeholder="5060ti&#10;PRL_gpu"
+                    spellcheck="false"
+                ></textarea>
+            </label>
+        </div>
+
+        <div class="power-config-actions">
+            <button type="button" id="savePoolConfig">
+                SAVE CHANGES
+            </button>
+            <span id="poolConfigStatus" role="status"></span>
+        </div>
+    </div>
+
+          <div class="power-config-group">
+              <h3>PROXY</h3>
+
+              <div class="pool-config-field">
+                  <label for="infraProxyHost">HOST / IP</label>
+                  <input type="text" id="infraProxyHost">
+              </div>
+
+              <div class="pool-config-field">
+                  <label for="infraProxyPort">PORT</label>
+                  <input type="number" id="infraProxyPort" min="1" max="65535">
+              </div>
+          </div>
+
+          <div class="power-config-group">
+              <h3>MONERO NODE</h3>
+
+              <div class="pool-config-field">
+                  <label for="infraNodeHost">HOST / IP</label>
+                  <input type="text" id="infraNodeHost">
+              </div>
+
+              <div class="pool-config-field">
+                  <label for="infraNodePort">RPC PORT</label>
+                  <input type="number" id="infraNodePort" min="1" max="65535">
+              </div>
+          </div>
+
+          <div class="power-config-actions">
+              <button type="button" id="saveInfrastructureConfig">
+                  SAVE CONFIGURATION
+              </button>
+              <span id="infrastructureConfigStatus" role="status"></span>
+          </div>
+</details>
+
+</div>
+
+<div class="panel history-panel">
+
+        <div class="panel-header">
+            HASHRATE HISTORY
+        </div>
+
+        <div class="panel-body">
+
+            <div class="history-toolbar">
+
+                <div class="range-buttons">
+
+                    <button onclick="setRange('6H')" id="range6H">
+                        6H
+                    </button>
+
+                    <button onclick="setRange('12H')" id="range12H">
+                        12H
+                    </button>
+
+                    <button onclick="setRange('24H')" id="range24H"
+                            class="active">
+                        24H
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div class="chart-wrapper">
+                <canvas id="hashrateChart"></canvas>
+            </div>
+
+            <div class="low-stats">
+
+                <div>
+                    LOW 6H:
+                    <strong id="low6h">--</strong>
+                </div>
+
+                <div>
+                    LOW 12H:
+                    <strong id="low12h">--</strong>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+
+    <!-- MACHINES -->
+
+</div>
+
+
+    <!-- HISTORY -->
+
+    <div class="panel machines-panel">
+
+        <div class="panel-header">
+            CONNECTED MACHINES
+        </div>
+
+        <div class="machines-header">
+            <div>NAME</div>
+            <div>STATUS</div>
+            <div>HASHRATE</div>
+            <div>THREADS</div>
+            <div>UPTIME</div>
+            <div>TEMP</div>
+            <div>CPU</div>
+            <div>REBOOT</div>
+        </div>
+
+        <div id="machinesBody">
+            <div class="miner-small" style="padding:20px;">
+                LOADING...
+            </div>
+        </div>
+
+    </div>
+
+
+
+    <!-- GPU MINERS -->
+    <div class="panel gpu-panel">
+        <div class="panel-header">GPU MINERS</div>
+
+        <div class="gpu-overview">
+            <div class="gpu-stat">
+                <div class="gpu-stat-label">ACTIVE GPU</div>
+                <div class="gpu-stat-value" id="gpuOnline">--</div>
+            </div>
+            <div class="gpu-stat">
+                <div class="gpu-stat-label">WARNING</div>
+                <div class="gpu-stat-value" id="gpuWarning">--</div>
+            </div>
+            <div class="gpu-stat">
+                <div class="gpu-stat-label">OFFLINE</div>
+                <div class="gpu-stat-value" id="gpuOffline">--</div>
+            </div>
+            <div class="gpu-stat">
+                <div class="gpu-stat-label">TOTAL HASHRATE</div>
+                <div class="gpu-stat-value" id="gpuHashrate">--</div>
+            </div>
+            <div class="gpu-stat">
+                <div class="gpu-stat-label">INCIDENTS 24H</div>
+                <div class="gpu-stat-value" id="gpuIncidents">--</div>
+            </div>
+        </div>
+
+        <div id="gpuCards" class="gpu-cards">
+            <div class="gpu-card">LOADING GPU MINERS...</div>
+        </div>
+    </div>
+
+    <footer>
+        MINING FARM MONITOR // LOCAL
+    </footer>
+
+</div>
+
+
+<script>
+
+let miners = [];
+let historyData = [];
+
+const configuredPower = {
+    cpus: {},
+    gpus: {}
+};
+
+function getConfiguredWatts(category, name) {
+    const watts = configuredPower[category]?.[name];
+    return Number.isFinite(watts) ? watts.toFixed(1) + " W" : "--";
+}
+let currentRange = "24H";
+let chart = null;
+
+let cpuHashrateValue = 0;
+let gpuHashrateValue = 0;
+
+function updateAggregatedHashrate() {
+    $("aggregatedHashrateMain").textContent =
+        formatHashrate(cpuHashrateValue + gpuHashrateValue);
+}
+
+
+const openMiners = new Set();
+
+
+function $(id) {
+    return document.getElementById(id);
+}
+
+
+/* HASHRATE FORMAT */
+
+function formatHashrate(value) {
+
+    value = Number(value) || 0;
+
+    if (value >= 1000000000)
+        return (value / 1000000000).toFixed(2) + " GH/s";
+
+    if (value >= 1000000)
+        return (value / 1000000).toFixed(2) + " MH/s";
+
+    if (value >= 1000)
+        return (value / 1000).toFixed(2) + " kH/s";
+
+    return value.toFixed(0) + " H/s";
+}
+
+
+/* TIME FORMAT */
+
+function formatDuration(seconds) {
+
+    seconds = Number(seconds) || 0;
+
+    const days = Math.floor(seconds / 86400);
+    seconds %= 86400;
+
+    const hours = Math.floor(seconds / 3600);
+    seconds %= 3600;
+
+    const minutes = Math.floor(seconds / 60);
+
+    if (days > 0)
+        return `${days}d ${hours}h`;
+
+    if (hours > 0)
+        return `${hours}h ${minutes}m`;
+
+    return `${minutes}m`;
+}
+
+
+/* STATUS CLASS */
+
+function statusClass(status) {
+
+    status = String(status || "").toUpperCase();
+
+    if (
+        status === "CONNECTED" ||
+        status === "ACTIVE" ||
+        status === "ONLINE" ||
+        status === "SYNCED"
+    )
+        return "connected";
+
+    if (
+        status === "OFFLINE"
+    )
+        return "offline";
+
+    if (
+        status === "DEGRADED" ||
+        status === "SYNCING"
+    )
+        return "degraded";
+
+    return "unknown";
+}
+
+
+/* MINERS */
+
+async function collectMiners() {
+
+    try {
+
+        const response = await fetch(
+            "/api/miners?t=" + Date.now(),
+            {
+                cache: "no-store"
+            }
+        );
+
+        if (!response.ok)
+            throw new Error("HTTP " + response.status);
+
+        const result = await response.json();
+
+        const list =
+            Array.isArray(result)
+                ? result
+                : (
+                    Array.isArray(result.miners)
+                        ? result.miners
+                        : []
+                );
+
+        miners = list.map(miner => ({
+
+            name: miner.name || "--",
+
+            online: !!miner.online,
+
+            error: null,
+
+            telemetry: miner.telemetry || null,
+
+            data: {
+
+                hashrate: {
+                    total: [
+                        Number(miner.hashrate) || 0,
+                        Number(miner.h1) || 0,
+                        Number(miner.h15) || 0
+                    ]
+                },
+
+                results: {
+                    shares_good:
+                        Number(miner.accepted) || 0,
+
+                    shares_total:
+                        (Number(miner.accepted) || 0) +
+                        (Number(miner.rejected) || 0)
+                },
+
+                cpu: {
+                    threads:
+                        Number(miner.threads) || 0,
+
+                    brand:
+                        miner.cpu || "--"
+                },
+
+                uptime:
+                    Number(miner.uptime) || 0,
+
+                hugepages:
+                    miner.hugepages || [],
+
+                worker_id:
+                    miner.worker_id || "--",
+
+                connection: {
+                    pool:
+                        miner.pool || "--"
+                },
+
+                downtime:
+                    Number(miner.downtime) || 0,
+
+                interruptions:
+                    Number(miner.interruptions) || 0,
+
+                uptime_percent:
+                    Number(miner.uptime_percent) || 0
+            }
+
+        }));
+
+        renderMiners();
+        updateTopStats();
+
+    } catch (error) {
+
+        console.error(
+            "Failed to load /api/miners:",
+            error
+        );
+
+        if (!miners.length) {
+
+            $("machinesBody").innerHTML =
+                `<div class="miner-small"
+                      style="padding:20px;">
+                    MINER API UNAVAILABLE
+                 </div>`;
+        }
+    }
+}
+
+
+/* RENDER MINERS */
+
+function renderMiners() {
+
+    const body = $("machinesBody");
+
+    if (!miners.length) {
+
+        body.innerHTML =
+            `<div class="miner-small"
+                  style="padding:20px;">
+                NO MINERS
+             </div>`;
+
+        return;
+    }
+
+    body.innerHTML = "";
+
+    miners.forEach((miner, index) => {
+
+        const d = miner.data;
+
+        const isOpen =
+            openMiners.has(index);
+
+        const status =
+            miner.online
+                ? "ONLINE"
+                : "OFFLINE";
+
+        const total =
+            d.hashrate.total || [0, 0, 0];
+
+        const row = document.createElement("div");
+
+        row.className = "miner";
+
+        row.innerHTML = `
+
+            <div class="miner-row"
+                 onclick="toggleMiner(${index})">
+
+                <div class="miner-name">
+                    ${escapeHtml(miner.name)}
+                </div>
+
+                <div class="miner-status
+                    ${statusClass(status)}">
+                    ${status}
+                </div>
+
+                <div class="miner-hash">
+                    ${formatHashrate(total[0])}
+                </div>
+
+                <div class="miner-small">
+                    ${d.cpu.threads || 0} THREADS
+                </div>
+
+                <div class="miner-small">
+                    ${formatDuration(d.uptime)}
+                </div>
+
+                <div class="miner-temperature">
+                    ${
+                        miner.telemetry?.cpu_temperature?.["k10temp/Tctl"] !== undefined
+                            ? Number(miner.telemetry.cpu_temperature["k10temp/Tctl"]).toFixed(1) + "°C"
+                            : miner.telemetry?.cpu?.temperature !== undefined
+                                ? Number(miner.telemetry.cpu.temperature).toFixed(1) + "°C"
+                                : "--"
+                    }
+                </div>
+
+                <div class="miner-small">
+                    ${escapeHtml(d.cpu.brand || "--")}
+                </div>
+
+                <div class="miner-reboot">
+                    <button
+                        class="reboot-button"
+                        onclick="rebootMiner(event, ${index})">
+                        REBOOT
+                    </button>
+                </div>
+
+            </div>
+
+            <div class="miner-details
+                 ${isOpen ? "open" : ""}"
+                 id="minerDetails${index}">
+
+                ${minerDetailsHtml(miner)}
+
+            </div>
+        `;
+
+        body.appendChild(row);
+    });
+}
+
+
+/* MINER DETAILS */
+
+function minerDetailsHtml(miner) {
+
+    const d = miner.data;
+    const total = d.hashrate.total || [0, 0, 0];
+
+    return `
+
+        <div class="tabs">
+
+            <div class="tab active"
+                 onclick="switchTab(event, 'overview')">
+                OVERVIEW
+            </div>
+
+            <div class="tab"
+                 onclick="switchTab(event, 'xmrig')">
+                XMRIG
+            </div>
+
+            <div class="tab"
+                 onclick="switchTab(event, 'connection')">
+                CONNECTION
+            </div>
+
+            <div class="tab"
+                 onclick="switchTab(event, 'events')">
+                EVENTS
+            </div>
+
+            <div class="tab"
+                 onclick="switchTab(event, 'telemetry')">
+                TELEMETRY
+            </div>
+
+        </div>
+
+
+        <div class="tab-content active"
+             data-tab="overview">
+
+            <div class="detail-grid">
+
+                <div class="detail">
+                    <div class="detail-label">
+                        CURRENT
+                    </div>
+                    <div class="detail-value">
+                        ${formatHashrate(total[0])}
+                    </div>
+                </div>
+
+                <div class="detail">
+                    <div class="detail-label">
+                        1 MINUTE
+                    </div>
+                    <div class="detail-value">
+                        ${formatHashrate(total[1])}
+                    </div>
+                </div>
+
+                <div class="detail">
+                    <div class="detail-label">
+                        15 MINUTES
+                    </div>
+                    <div class="detail-value">
+                        ${formatHashrate(total[2])}
+                    </div>
+                </div>
+
+                <div class="detail">
+                    <div class="detail-label">
+                        THREADS
+                    </div>
+                    <div class="detail-value">
+                        ${d.cpu.threads || 0}
+                    </div>
+                </div>
+
+                <div class="detail">
+                    <div class="detail-label">
+                        ACCEPTED
+                    </div>
+                    <div class="detail-value">
+                        ${d.results.shares_good || 0}
+                    </div>
+                </div>
+
+                <div class="detail">
+                    <div class="detail-label">
+                        REJECTED
+                    </div>
+                    <div class="detail-value">
+                        ${(d.results.shares_total || 0) -
+                          (d.results.shares_good || 0)}
+                    </div>
+                </div>
+
+                <div class="detail">
+                    <div class="detail-label">
+                        UPTIME
+                    </div>
+                    <div class="detail-value">
+                        ${formatDuration(d.uptime)}
+                    </div>
+                </div>
+
+                <div class="detail">
+                    <div class="detail-label">
+                        UPTIME %
+                    </div>
+                    <div class="detail-value">
+                        ${Number(d.uptime_percent || 0).toFixed(2)}%
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="tab-content"
+             data-tab="xmrig">
+
+            <div class="detail-grid">
+
+                <div class="detail">
+                    <div class="detail-label">
+                        WORKER
+                    </div>
+                    <div class="detail-value">
+                        ${escapeHtml(d.worker_id || "--")}
+                    </div>
+                </div>
+
+                <div class="detail">
+                    <div class="detail-label">
+                        HUGE PAGES
+                    </div>
+                    <div class="detail-value">
+                        ${escapeHtml(
+                            JSON.stringify(d.hugepages || [])
+                        )}
+                    </div>
+                </div>
+
+                <div class="detail">
+                    <div class="detail-label">
+                        XMRIG UPTIME
+                    </div>
+                    <div class="detail-value">
+                        ${formatDuration(d.uptime)}
+                    </div>
+                </div>
+
+                <div class="detail">
+                    <div class="detail-label">
+                        CPU
+                    </div>
+                    <div class="detail-value">
+                        ${escapeHtml(d.cpu.brand || "--")}
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="tab-content"
+             data-tab="connection">
+
+            <div class="detail-grid">
+
+                <div class="detail">
+                    <div class="detail-label">
+                        POOL
+                    </div>
+                    <div class="detail-value">
+                        ${escapeHtml(d.connection.pool || "--")}
+                    </div>
+                </div>
+
+                <div class="detail">
+                    <div class="detail-label">
+                        STATUS
+                    </div>
+                    <div class="detail-value
+                        ${statusClass(
+                            miner.online
+                                ? "ONLINE"
+                                : "OFFLINE"
+                        )}">
+                        ${miner.online
+                            ? "ONLINE"
+                            : "OFFLINE"}
+                    </div>
+                </div>
+
+                <div class="detail">
+                    <div class="detail-label">
+                        DOWNTIME
+                    </div>
+                    <div class="detail-value">
+                        ${formatDuration(d.downtime)}
+                    </div>
+                </div>
+
+                <div class="detail">
+                    <div class="detail-label">
+                        INTERRUPTIONS
+                    </div>
+                    <div class="detail-value">
+                        ${d.interruptions || 0}
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="tab-content"
+             data-tab="events">
+
+            <div class="event-line">
+                STATUS:
+                ${miner.online ? "ONLINE" : "OFFLINE"}
+            </div>
+
+            <div class="event-line">
+                INTERRUPTIONS:
+                ${d.interruptions || 0}
+            </div>
+
+            <div class="event-line">
+                DOWNTIME:
+                ${formatDuration(d.downtime)}
+            </div>
+
+        </div>
+
+
+        <div class="tab-content"
+             data-tab="telemetry">
+
+            ${telemetryDetailsHtml(miner)}
+
+        </div>
+    `;
+}
+
+
+/* TELEMETRY DETAILS */
+
+function telemetryDetailsHtml(miner) {
+
+    const t = miner.telemetry;
+
+    if (!t) {
+        return `
+            <div class="event-line">
+                TELEMETRY OFFLINE
+            </div>
+        `;
+    }
+
+    const cpu = t.cpu || {};
+    const ram = t.ram || {};
+    const cpuTemp = t.cpu_temperature?.["k10temp/Tctl"] ?? cpu.temperature;
+
+    return `
+        <div class="detail-grid">
+
+            <div class="detail">
+                <div class="detail-label">CPU TEMPERATURE</div>
+                <div class="detail-value">
+                    ${
+                        cpuTemp !== null &&
+                        cpuTemp !== undefined
+                            ? Number(cpuTemp).toFixed(1) + " °C"
+                            : "--"
+                    }
+                </div>
+            </div>
+
+            <div class="detail">
+                <div class="detail-label">CPU USAGE</div>
+                <div class="detail-value">
+                    ${
+                        cpu.usage !== null &&
+                        cpu.usage !== undefined
+                            ? Number(cpu.usage).toFixed(1) + " %"
+                            : "--"
+                    }
+                </div>
+            </div>
+
+            <div class="detail">
+                <div class="detail-label">CONFIGURED POWER</div>
+               <div class="detail-value">
+                   ${getConfiguredWatts("cpus", miner.name)}
+               </div>
+            </div>
+
+            <div class="detail">
+                <div class="detail-label">CPU FREQUENCY</div>
+                <div class="detail-value">
+                    ${
+                        cpu.frequency !== null &&
+                        cpu.frequency !== undefined
+                            ? Number(cpu.frequency).toFixed(0) + " MHz"
+                            : "--"
+                    }
+                </div>
+            </div>
+
+            <div class="detail">
+                <div class="detail-label">RAM USED</div>
+                <div class="detail-value">${formatBytes(ram.used)}</div>
+            </div>
+
+            <div class="detail">
+                <div class="detail-label">RAM TOTAL</div>
+                <div class="detail-value">${formatBytes(ram.total)}</div>
+            </div>
+
+            <div class="detail">
+                <div class="detail-label">RAM AVAILABLE</div>
+                <div class="detail-value">${formatBytes(ram.available)}</div>
+            </div>
+
+            <div class="detail">
+                <div class="detail-label">XMRIG</div>
+                <div class="detail-value ${
+                    t.xmrig && t.xmrig.running
+                        ? "connected"
+                        : "offline"
+                }">
+                    ${
+                        t.xmrig && t.xmrig.running
+                            ? "RUNNING"
+                            : "STOPPED"
+                    }
+                </div>
+            </div>
+
+        </div>
+    `;
+}
+
+
+function formatBytes(value) {
+
+    value = Number(value);
+
+    if (!Number.isFinite(value) || value < 0)
+        return "--";
+
+    const units = ["B", "KB", "MB", "GB", "TB"];
+    let i = 0;
+
+    while (value >= 1024 && i < units.length - 1) {
+        value /= 1024;
+        i++;
+    }
+
+    return value.toFixed(i === 0 ? 0 : 1) + " " + units[i];
+}
+
+
+/* REBOOT MINER */
+
+async function rebootMiner(event, index) {
+
+    event.stopPropagation();
+
+    const miner = miners[index];
+
+    if (!miner)
+        return;
+
+    if (!confirm("Reboot " + miner.name + "?"))
+        return;
+
+    try {
+
+        const response = await fetch(
+            "/api/miners/" +
+            encodeURIComponent(miner.name) +
+            "/reboot",
+            {
+                method: "POST"
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(
+                data.error || "HTTP " + response.status
+            );
+        }
+
+        alert(miner.name + " reboot command sent.");
+
+    } catch (error) {
+
+        console.error("Reboot error:", error);
+
+        alert(
+            "REBOOT FAILED: " +
+            (error.message || error)
+        );
+    }
+}
+
+
+/* TOGGLE MINER */
+
+function toggleMiner(index) {
+
+    if (openMiners.has(index))
+        openMiners.delete(index);
+    else
+        openMiners.add(index);
+
+    renderMiners();
+}
+
+
+/* TABS */
+
+function switchTab(event, tabName) {
+
+    event.stopPropagation();
+
+    const details =
+        event.target.closest(".miner-details");
+
+    if (!details)
+        return;
+
+    details
+        .querySelectorAll(".tab")
+        .forEach(tab => {
+            tab.classList.remove("active");
+        });
+
+    details
+        .querySelectorAll(".tab-content")
+        .forEach(content => {
+            content.classList.remove("active");
+        });
+
+    event.target.classList.add("active");
+
+    const target =
+        details.querySelector(
+            `.tab-content[data-tab="${tabName}"]`
+        );
+
+    if (target)
+        target.classList.add("active");
+}
+
+
+/* TOP STATS */
+
+function updateTopStats() {
+
+    let total = 0;
+    let online = 0;
+
+    miners.forEach(miner => {
+
+        if (miner.online) {
+
+            online++;
+
+            const hr =
+                miner.data.hashrate.total[0] || 0;
+
+            total += Number(hr);
+        }
+    });
+
+    $("farmHashrate").textContent =
+        formatHashrate(total);
+
+    cpuHashrateValue = total;
+    $("farmHashrateMain").textContent = formatHashrate(total);
+    updateAggregatedHashrate();
+
+    $("minersStatus").textContent =
+        `${online} / ${miners.length}`;
+
+    $("minersStatus").className =
+        "status-value " +
+        (
+            online === miners.length
+                ? "connected"
+                : online > 0
+                    ? "degraded"
+                    : "offline"
+        );
+}
+
+
+/* PROFIT */
+
+
+async function updateProfit() {
+    const currency = getDisplayCurrency();
+
+    try {
+        const response = await fetch(
+            "/api/profit?currency=" + encodeURIComponent(currency) + "&t=" + Date.now(),
+            { cache: "no-store" }
+        );
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        const data = await response.json();
+
+        $("farmHashrate").textContent = formatHashrate(data.farm_hashrate);
+        cpuHashrateValue = Number(data.farm_hashrate) || 0;
+        $("farmHashrateMain").textContent = formatHashrate(cpuHashrateValue);
+        updateAggregatedHashrate();
+
+        $("poolHashrate").textContent = formatHashrate(data.pool_hashrate);
+        $("networkHashrate").textContent = formatHashrate(data.network_hashrate);
+
+        setCurrencyMetadata(data.currency_metadata, data.xmr_metadata);
+
+        const xmrPrice = formatDisplayCurrency(data.xmr_price, currency);
+        $("xmrPrice").textContent =
+            xmrPrice !== "--"
+                ? markStale(xmrPrice + " / XMR", data.xmr_metadata)
+                : "--";
+
+        $("dailyReward").textContent =
+            Number(data.daily_reward) > 0
+                ? Number(data.daily_reward).toFixed(5) + " XMR/day"
+                : "--";
+
+        const dailyProfit = formatDisplayCurrency(data.daily_profit, currency);
+        $("dailyProfit").textContent =
+            dailyProfit !== "--"
+                ? markStale(dailyProfit + "/day", data.currency_metadata)
+                : "--";
+
+        $("gpuDailyReward").textContent =
+            Number(data.gpu_daily_reward) > 0
+                ? Number(data.gpu_daily_reward).toFixed(5) + " XMR/day"
+                : "--";
+
+        $("totalDailyReward").textContent =
+            Number(data.total_daily_reward) > 0
+                ? Number(data.total_daily_reward).toFixed(5) + " XMR/day"
+                : "--";
+
+        const totalProfit = formatDisplayCurrency(data.total_daily_profit, currency);
+        $("totalDailyProfit").textContent =
+            totalProfit !== "--"
+                ? markStale(totalProfit + "/day", data.currency_metadata)
+                : "--";
+
+    } catch (error) {
+        console.error("Profit API error:", error);
+        $("poolHashrate").textContent = "--";
+        $("networkHashrate").textContent = "--";
+        $("xmrPrice").textContent = "--";
+        $("dailyReward").textContent = "--";
+        $("dailyProfit").textContent = "--";
+        $("gpuDailyReward").textContent = "--";
+        $("totalDailyReward").textContent = "--";
+        $("totalDailyProfit").textContent = "--";
+    }
+}
+
+
+/* STATUS */
+
+
+
+async function updatePower() {
+    const currency = getDisplayCurrency();
+
+    try {
+        const response = await fetch(
+            "/api/power?currency=" + encodeURIComponent(currency) + "&t=" + Date.now(),
+            { cache: "no-store" }
+        );
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        const data = await response.json();
+
+        document.getElementById("currentPower").textContent =
+            Number(data.power_watts).toLocaleString("en-CA") + " W";
+
+        currencyStatusMetadata.display =
+            data.currency_metadata || currencyStatusMetadata.display;
+        renderCurrencyStatus();
+
+        const cost = formatDisplayCurrency(data.daily_cost, currency);
+        document.getElementById("electricityCost").textContent =
+            cost !== "--"
+                ? markStale(cost + "/day", data.currency_metadata)
+                : "--";
+
+    } catch (error) {
+        console.error("Power API error:", error);
+    }
+}
+
+async function updateStatus() {
+
+    try {
+
+        const response = await fetch(
+            "/api/status?t=" + Date.now(),
+            {
+                cache: "no-store"
+            }
+        );
+
+        if (!response.ok)
+            throw new Error(
+                "HTTP " + response.status
+            );
+
+        const data =
+            await response.json();
+
+
+        /* TELEMETRY */
+
+        const telemetry =
+            data.telemetry?.status || "UNKNOWN";
+
+        $("telemetryStatus").textContent =
+            telemetry;
+
+        $("telemetryStatus").className =
+            "status-value " +
+            statusClass(telemetry);
+
+
+        /* POOL */
+
+        const pool =
+            typeof data.pool === "object"
+                ? data.pool.status
+                : data.pool;
+
+        $("poolStatus").textContent =
+            pool || "UNKNOWN";
+
+        $("poolStatus").className =
+            "status-value " +
+            statusClass(pool);
+
+
+        /* PROXY */
+
+        const proxy =
+            typeof data.proxy === "object"
+                ? data.proxy.status
+                : data.proxy;
+
+        $("proxyStatus").textContent =
+            proxy || "UNKNOWN";
+
+        $("proxyStatus").className =
+            "status-value " +
+            statusClass(proxy);
+
+
+        /* NODE */
+
+        const node =
+            typeof data.node === "object"
+                ? data.node.status
+                : data.node;
+
+        $("nodeStatus").textContent =
+            node || "UNKNOWN";
+
+        $("nodeStatus").className =
+            "status-value " +
+            statusClass(node);
+
+
+        $("lastUpdate").textContent =
+            new Date().toLocaleTimeString();
+
+    } catch (error) {
+
+        console.error(
+            "Status API error:",
+            error
+        );
+    }
+}
+
+
+/* HISTORY */
+
+async function loadHistory() {
+
+    try {
+
+        const response = await fetch(
+            "/api/history?t=" + Date.now(),
+            {
+                cache: "no-store"
+            }
+        );
+
+        if (!response.ok)
+            throw new Error(
+                "HTTP " + response.status
+            );
+
+        historyData =
+            await response.json();
+
+        if (historyData.length) {
+            const latest = historyData[historyData.length - 1];
+            gpuHashrateValue = Number(latest.gpu_hashrate) || 0;
+            updateAggregatedHashrate();
+        }
+
+        renderChart();
+
+    } catch (error) {
+
+        console.error(
+            "History error:",
+            error
+        );
+    }
+}
+
+
+/* RANGE */
+
+function setRange(range) {
+
+    currentRange = range;
+
+    document
+        .querySelectorAll(".range-buttons button")
+        .forEach(button => {
+            button.classList.remove("active");
+        });
+
+    $("range" + range)
+        .classList.add("active");
+
+    renderChart();
+}
+
+
+/* CHART */
+
+function renderChart() {
+
+    const canvas =
+        $("hashrateChart");
+
+    if (!canvas)
+        return;
+
+    const now =
+        Date.now();
+
+    let seconds;
+
+    switch (currentRange) {
+
+        case "6H":
+            seconds = 6 * 3600;
+            break;
+
+        case "12H":
+            seconds = 12 * 3600;
+            break;
+
+        case "24H":
+            seconds = 24 * 3600;
+            break;
+
+        default:
+            seconds = 24 * 3600;
+    }
+
+    const cutoff =
+        now - seconds * 1000;
+
+    const filtered =
+        historyData.filter(item => {
+
+            const timestamp =
+                new Date(item.timestamp)
+                    .getTime();
+
+            return timestamp >= cutoff;
+        });
+
+
+    const labels =
+        filtered.map(item =>
+            new Date(item.timestamp)
+                .toLocaleTimeString(
+                    [],
+                    {
+                        hour: "2-digit",
+                        minute: "2-digit"
+                    }
+                )
+        );
+
+    const values =
+        filtered.map(item =>
+            Number(item.hashrate) || 0
+        );
+
+    const gpuValues =
+        filtered.map(item =>
+            item.gpu_hashrate == null
+                ? null
+                : Number(item.gpu_hashrate)
+        );
+
+
+    if (chart)
+        chart.destroy();
+
+
+    chart =
+        new Chart(canvas, {
+
+            type: "line",
+
+            data: {
+
+                labels: labels,
+
+                datasets: [{
+
+                    label: "CPU Farm",
+
+                    data: values,
+
+                    borderWidth: 1.5,
+
+                    pointRadius: 0,
+
+                    tension: 0.15,
+
+                    fill: false
+                }, {
+
+                    label: "GPU Total (MoneroOcean)",
+
+                    data: gpuValues,
+
+                    borderWidth: 1.8,
+
+                    pointRadius: 0,
+
+                    tension: 0.15,
+
+                    fill: false,
+
+                    spanGaps: false
+                }]
+            },
+
+            options: {
+
+                responsive: true,
+
+                maintainAspectRatio: false,
+
+                interaction: {
+                    intersect: false,
+                    mode: "index"
+                },
+
+                plugins: {
+
+                    legend: {
+                        display: true,
+                        labels: {
+                            color: "#999",
+                            font: {
+                                family: "Courier New",
+                                size: 10
+                            }
+                        }
+                    }
+
+                },
+
+                scales: {
+
+                    x: {
+
+                        ticks: {
+                            color: "#666",
+                            maxTicksLimit: 12,
+                            font: {
+                                family:
+                                    "Courier New",
+                                size: 9
+                            }
+                        },
+
+                        grid: {
+                            color: "#171717"
+                        }
+                    },
+
+                    y: {
+
+                        ticks: {
+
+                            color: "#666",
+
+                            font: {
+                                family:
+                                    "Courier New",
+                                size: 9
+                            },
+
+                            callback: function(value) {
+                                return formatHashrate(value);
+                            }
+                        },
+
+                        grid: {
+                            color: "#171717"
+                        }
+                    }
+                }
+            }
+        });
+
+
+    updateLowStats();
+}
+
+
+/* LOW STATS */
+
+function updateLowStats() {
+
+    function lowest(hours) {
+
+        const cutoff =
+            Date.now() -
+            hours * 3600 * 1000;
+
+        const values =
+            historyData
+                .filter(item =>
+                    new Date(item.timestamp)
+                        .getTime() >= cutoff
+                )
+                .map(item =>
+                    Number(item.hashrate) || 0
+                )
+                .filter(value => value > 0);
+
+        if (!values.length)
+            return "--";
+
+        return formatHashrate(
+            Math.min(...values)
+        );
+    }
+
+    $("low6h").textContent =
+        lowest(6);
+
+    $("low12h").textContent =
+        lowest(12);
+}
+
+
+/* CLOCK */
+
+function updateClock() {
+
+    $("clock").textContent =
+        new Date().toLocaleString();
+}
+
+
+/* HTML ESCAPE */
+
+function escapeHtml(value) {
+
+    return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+}
+
+
+
+/* DISPLAY CURRENCY */
+const SUPPORTED_DISPLAY_CURRENCIES = ["CAD", "USD", "EUR", "GBP", "BTC", "XMR"];
+const CURRENCY_STORAGE_KEY = "miningDashboardCurrency";
+
+function getDisplayCurrency() {
+    const saved = localStorage.getItem(CURRENCY_STORAGE_KEY);
+    return SUPPORTED_DISPLAY_CURRENCIES.includes(saved) ? saved : "CAD";
+}
+
+function formatDisplayCurrency(value, currency) {
+    if (value === null || value === undefined || value === "") return "--";
+    const amount = Number(value);
+    if (!Number.isFinite(amount)) return "--";
+
+    if (["CAD", "USD", "EUR", "GBP"].includes(currency)) {
+        return new Intl.NumberFormat("en-CA", {
+            style: "currency",
+            currency: currency,
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).format(amount);
+    }
+
+    return amount.toFixed(8) + " " + currency;
+}
+
+function formatRateAge(seconds) {
+    if (!Number.isFinite(Number(seconds))) return "unknown";
+    const age = Math.max(0, Number(seconds));
+    if (age < 60) return Math.floor(age) + "s ago";
+    if (age < 3600) return Math.floor(age / 60) + " min ago";
+    if (age < 86400) return Math.floor(age / 3600) + "h ago";
+    return Math.floor(age / 86400) + "d ago";
+}
+
+let currencyStatusMetadata = { display: null, xmr: null };
+
+function renderCurrencyStatus() {
+    const element = document.getElementById("currencyStatus");
+    if (!element) return;
+
+    const currency = getDisplayCurrency();
+    const entries = [
+        currencyStatusMetadata.display,
+        currencyStatusMetadata.xmr
+    ].filter(Boolean);
+
+    const uniqueEntries = [...new Map(
+        entries.map(item => [item.source + ":" + item.updated_at, item])
+    ).values()];
+
+    const staleEntries = uniqueEntries.filter(
+        item => item.stale || item.warning
+    );
+
+    element.classList.toggle(
+        "warning",
+        staleEntries.some(item => item.warning)
+    );
+
+    if (staleEntries.length) {
+        const descriptions = staleEntries.map(item =>
+            (item.source || "Unknown provider") +
+            ": last update " + formatRateAge(item.age_seconds)
+        );
+        element.textContent =
+            (staleEntries.some(item => item.warning) ? "WARNING — " : "* ") +
+            descriptions.join(" | ") +
+            " — cached values marked *";
+    } else if (!uniqueEntries.length) {
+        element.textContent = "EXCHANGE RATE STATUS UNAVAILABLE";
+        element.classList.add("warning");
+    } else if (["CAD", "USD", "EUR", "GBP"].includes(currency)) {
+        element.textContent =
+            "Fiat reference rates: daily business-day updates (Frankfurter)";
+    } else {
+        element.textContent = "";
+    }
+}
+
+function setCurrencyMetadata(displayMeta, xmrMeta) {
+    currencyStatusMetadata.display = displayMeta || null;
+    currencyStatusMetadata.xmr = xmrMeta || null;
+    renderCurrencyStatus();
+}
+
+function isRateStale(metadata) {
+    return !metadata || metadata.stale || metadata.warning;
+}
+
+function markStale(value, metadata) {
+    return isRateStale(metadata) ? value + "*" : value;
+}
+
+const displayCurrencySelect = document.getElementById("displayCurrency");
+if (displayCurrencySelect) {
+    displayCurrencySelect.value = getDisplayCurrency();
+    displayCurrencySelect.addEventListener("change", () => {
+        const currency = SUPPORTED_DISPLAY_CURRENCIES.includes(
+            displayCurrencySelect.value
+        ) ? displayCurrencySelect.value : "CAD";
+
+        localStorage.setItem(CURRENCY_STORAGE_KEY, currency);
+        updateProfit();
+        updatePower();
+    });
+}
+
+
+/* INITIAL LOAD */
+
+async function refreshAll() {
+    loadGpuMiners();
+
+    await collectMiners();
+
+    updateProfit();
+   updatePower();
+
+    updateStatus();
+
+    loadHistory();
+
+    updateClock();
+}
+
+
+/* START */
+
+refreshAll();
+
+setInterval(
+    collectMiners,
+    10000
+);
+
+setInterval(
+    updateProfit,
+    30000
+);
+
+setInterval(updatePower, 10000);
+
+setInterval(
+    updateStatus,
+    10000
+);
+
+setInterval(
+    loadHistory,
+    30000
+);
+
+setInterval(
+    updateClock,
+    1000
+);
+
+
+/* GPU MINERS */
+
+function gpuHashFormat(value) {
+    value = Number(value) || 0;
+    if (value >= 1e12) return (value / 1e12).toFixed(2) + " TH/s";
+    if (value >= 1e9) return (value / 1e9).toFixed(2) + " GH/s";
+    if (value >= 1e6) return (value / 1e6).toFixed(2) + " MH/s";
+    if (value >= 1e3) return (value / 1e3).toFixed(2) + " kH/s";
+    return value.toFixed(0) + " H/s";
+}
+
+function gpuValue(value, suffix = "") {
+    if (value === null || value === undefined || value === "")
+        return "--";
+    const n = Number(value);
+    return (Number.isFinite(n) ? n.toFixed(0) : value) + suffix;
+}
+
+async function loadGpuMiners() {
+    try {
+        const response = await fetch("/api/gpu-miners?t=" + Date.now(), {
+            cache: "no-store"
+        });
+        if (!response.ok) throw new Error("HTTP " + response.status);
+
+        const data = await response.json();
+
+        $("gpuOnline").textContent = data.online;
+        $("gpuWarning").textContent = data.warning;
+        $("gpuOffline").textContent = data.offline;
+        $("gpuHashrate").textContent = gpuHashFormat(data.hashrate);
+        $("gpuIncidents").textContent = data.incidents_24h;
+
+        $("gpuCards").innerHTML = data.miners.map(g => {
+            const status = String(g.status || "OFFLINE").toLowerCase();
+            const events = (g.events || []).length
+                ? g.events.map(e =>
+                    `<div>${e.timestamp.replace("T", " ").slice(0, 19)} | ${e.event} | ${e.details || ""}</div>`
+                  ).join("")
+                : "<div>NO INCIDENTS IN THE LAST 24 HOURS</div>";
+
+            return `
+            <div class="gpu-card">
+                <div class="gpu-card-head">
+                    <div>
+                        <div class="gpu-card-name">${g.name}</div>
+                        <div class="gpu-data-label">${g.gpu_name || g.host}</div>
+                    </div>
+                    <span class="gpu-badge ${status}">${g.status}</span>
+                </div>
+
+                <div class="gpu-main-hash">
+                    ${gpuHashFormat(g.hashrate_1m)}
+                </div>
+
+                <div class="gpu-data-grid">
+                    <div class="gpu-data">
+                        <div class="gpu-data-label">TEMPERATURE</div>
+                        <div class="gpu-data-value">${gpuValue(g.temperature, " °C")}</div>
+                    </div>
+                    <div class="gpu-data">
+                        <div class="gpu-data-label">CONFIGURED POWER</div>
+                       <div class="gpu-data-value">${getConfiguredWatts("gpus", g.name)}</div>
+                    </div>
+                    <div class="gpu-data">
+                        <div class="gpu-data-label">GPU UTILIZATION</div>
+                        <div class="gpu-data-value">${gpuValue(g.usage, " %")}</div>
+                    </div>
+                    <div class="gpu-data">
+                        <div class="gpu-data-label">FAN</div>
+                        <div class="gpu-data-value">${gpuValue(g.fan, " %")}</div>
+                    </div>
+                    <div class="gpu-data">
+                        <div class="gpu-data-label">CORE CLOCK</div>
+                        <div class="gpu-data-value">${gpuValue(g.core_clock, " MHz")}</div>
+                    </div>
+                    <div class="gpu-data">
+                        <div class="gpu-data-label">MEMORY CLOCK</div>
+                        <div class="gpu-data-value">${gpuValue(g.memory_clock, " MHz")}</div>
+                    </div>
+                    <div class="gpu-data">
+                        <div class="gpu-data-label">SHARES ACCEPTED / REJECTED</div>
+                        <div class="gpu-data-value">${g.accepted ?? "--"} / ${g.rejected ?? "--"}</div>
+                    </div>
+                    <div class="gpu-data">
+                        <div class="gpu-data-label">COMPUTE ERRORS</div>
+                        <div class="gpu-data-value">${g.compute_errors ?? "--"}</div>
+                    </div>
+                    <div class="gpu-data">
+                        <div class="gpu-data-label">ALGORITHM</div>
+                        <div class="gpu-data-value">${g.algorithm || "--"}</div>
+                    </div>
+                    <div class="gpu-data">
+                        <div class="gpu-data-label">POOL LATENCY</div>
+                        <div class="gpu-data-value">${gpuValue(g.latency, " ms")}</div>
+                    </div>
+                </div>
+
+                <div class="gpu-watchdog">
+                    WATCHDOG: ${g.watchdog}
+                    &nbsp; | &nbsp;
+                    INCIDENTS 24H: ${g.incidents_24h}
+                </div>
+
+                <details class="gpu-details">
+                    <summary>INCIDENT HISTORY / 24H</summary>
+                    <div class="gpu-events">${events}</div>
+                </details>
+            </div>`;
+        }).join("");
+
+    } catch (error) {
+        console.error("GPU dashboard error:", error);
+        $("gpuCards").innerHTML =
+            '<div class="gpu-card">GPU API ERROR: ' + error.message + '</div>';
+    }
+}
+
+
+
+
+
+// MINER MANAGEMENT
+
+const minerManagementApi = "/api/miner-management";
+
+function minerManagementEscape(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;",
+        '"': "&quot;", "'": "&#39;"
+    })[char]);
+}
+
+function minerManagementCategoryChanged() {
+    const category = $("minerManagementCategory").value;
+    const isCpu = category === "cpus";
+
+    $("minerManagementUrlField").style.display = isCpu ? "" : "none";
+    $("minerManagementHostField").style.display = isCpu ? "none" : "";
+    $("minerManagementTypeField").style.display = isCpu ? "none" : "";
+}
+
+function resetMinerManagementForm() {
+    $("minerManagementForm").reset();
+    $("minerManagementOldName").value = "";
+    $("minerManagementFormTitle").textContent = "ADD MINER";
+    $("minerManagementSave").textContent = "ADD MINER";
+    $("minerManagementCancel").style.display = "none";
+    $("minerManagementCategory").disabled = false;
+    minerManagementCategoryChanged();
+}
+
+function renderManagedMiners(data) {
+    const cpus = data.cpus || [];
+    const gpus = data.gpus || [];
+
+    function renderGroup(miners, category) {
+        if (!miners.length) {
+            return '<div class="miner-management-details">No miners registered.</div>';
+        }
+
+        return miners.map(miner => {
+            const name = minerManagementEscape(miner.name);
+            const watts = minerManagementEscape(miner.watts ?? 0);
+            const detail = category === "cpus"
+                ? minerManagementEscape(miner.url || "")
+                : minerManagementEscape(
+                    (miner.type || "GPU").toUpperCase() + " · " +
+                    (miner.host || "") + " · " + (miner.telemetry || "")
+                );
+
+            return `
+                <div class="miner-management-item">
+                    <div>
+                        <div>${name} <span style="color:#e87918" data-managed-miner-watts data-category="${category}" data-name="${name}">(${watts} W)</span></div>
+                        <div class="miner-management-details">${detail}</div>
+                    </div>
+                    <div class="miner-management-buttons">
+                        <button type="button"
+                            data-miner-edit="${name}"
+                            data-miner-category="${category}">EDIT</button>
+                        <button type="button"
+                            data-miner-delete="${name}"
+                            data-miner-category="${category}">REMOVE</button>
+                    </div>
+                </div>`;
+        }).join("");
+    }
+
+    $("managedCpuMiners").innerHTML = renderGroup(cpus, "cpus");
+    $("managedGpuMiners").innerHTML = renderGroup(gpus, "gpus");
+
+    document.querySelectorAll("[data-miner-edit]").forEach(button => {
+        button.addEventListener("click", () => {
+            const category = button.dataset.minerCategory;
+            const name = button.dataset.minerEdit;
+            const miner = (category === "cpus" ? cpus : gpus)
+                .find(item => item.name === name);
+            if (!miner) return;
+
+            resetMinerManagementForm();
+            $("minerManagementCategory").value = category;
+            $("minerManagementCategory").disabled = true;
+            $("minerManagementOldName").value = miner.name;
+            $("minerManagementName").value = miner.name;
+            $("minerManagementWatts").value = miner.watts ?? 0;
+            $("minerManagementTelemetry").value = miner.telemetry || "";
+
+            if (category === "cpus") {
+                $("minerManagementUrl").value = miner.url || "";
+            } else {
+                $("minerManagementHost").value = miner.host || "";
+                $("minerManagementType").value = miner.type || "srbminer";
+            }
+
+            $("minerManagementFormTitle").textContent = "EDIT MINER";
+            $("minerManagementSave").textContent = "SAVE CHANGES";
+            $("minerManagementCancel").style.display = "";
+            minerManagementCategoryChanged();
+            $("minerManagementPanel").open = true;
+            $("minerManagementForm").scrollIntoView({
+                behavior: "smooth", block: "center"
+            });
+        });
+    });
+
+    document.querySelectorAll("[data-miner-delete]").forEach(button => {
+        button.addEventListener("click", async () => {
+            const name = button.dataset.minerDelete;
+            const category = button.dataset.minerCategory;
+            if (!confirm(`Remove miner "${name}"?`)) return;
+
+            await submitMinerManagement({
+                action: "delete",
+                category,
+                old_name: name
+            });
+        });
+    });
+}
+
+function updateManagedMinerWatts(payload) {
+    const updates = new Map();
+
+    (payload.cpus || []).forEach(item => {
+        updates.set("cpus:" + String(item.name).trim().toLowerCase(), item.watts);
+    });
+
+    (payload.gpus || []).forEach(item => {
+        updates.set("gpus:" + String(item.name).trim().toLowerCase(), item.watts);
+    });
+
+    document.querySelectorAll("[data-managed-miner-watts]").forEach(element => {
+        const key = element.dataset.category + ":" +
+            String(element.dataset.name).trim().toLowerCase();
+
+        if (updates.has(key)) {
+            element.textContent =
+                "(" + Number(updates.get(key)).toFixed(1) + " W)";
+        }
+    });
+}
+
+async function loadMinerManagement() {
+    try {
+        const response = await fetch(minerManagementApi + "?t=" + Date.now(), {
+            cache: "no-store"
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Unable to load miners.");
+        }
+
+        renderManagedMiners(data);
+
+    } catch (error) {
+        $("minerManagementStatus").textContent = error.message;
+    }
+}
+
+async function submitMinerManagement(payload) {
+    const status = $("minerManagementStatus");
+    status.textContent = "SAVING...";
+
+    try {
+        const response = await fetch(minerManagementApi, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(payload)
+        });
+        const data = await response.json();
+
+        if (!response.ok || data.success === false) {
+            throw new Error(data.error || "Request failed.");
+        }
+
+        status.textContent = "SAVED";
+        resetMinerManagementForm();
+        await loadMinerManagement();
+    } catch (error) {
+        status.textContent = error.message;
+    }
+}
+
+$("minerManagementCategory").addEventListener(
+    "change", minerManagementCategoryChanged
+);
+
+$("minerManagementCancel").addEventListener(
+    "click", resetMinerManagementForm
+);
+
+$("minerManagementForm").addEventListener("submit", event => {
+    event.preventDefault();
+
+    const category = $("minerManagementCategory").value;
+    const oldName = $("minerManagementOldName").value;
+
+    const payload = {
+        action: oldName ? "update" : "add",
+        category,
+        old_name: oldName || undefined,
+        name: $("minerManagementName").value.trim(),
+        watts: $("minerManagementWatts").value,
+        telemetry: $("minerManagementTelemetry").value.trim()
+    };
+
+    if (category === "cpus") {
+        payload.url = $("minerManagementUrl").value.trim();
+    } else {
+        payload.host = $("minerManagementHost").value.trim();
+        payload.type = $("minerManagementType").value;
+    }
+
+    submitMinerManagement(payload);
+});
+
+minerManagementCategoryChanged();
+loadMinerManagement();
+
+
+// POWER CONSUMPTION CONFIGURATION
+
+async function loadPowerConfig() {
+    const status = document.getElementById("powerConfigStatus");
+
+    try {
+        const response = await fetch("/api/power/config?t=" + Date.now());
+        if (!response.ok) {
+            throw new Error("HTTP " + response.status);
+        }
+
+        const config = await response.json();
+
+       configuredPower.cpus = Object.fromEntries(
+           (config.cpus || []).map(item => [item.name, Number(item.watts)])
+       );
+
+       configuredPower.gpus = Object.fromEntries(
+           (config.gpus || []).map(item => [item.name, Number(item.watts)])
+       );
+
+       document.getElementById("powerConfigRate").value =
+
+            config.electricity_rate;
+function renderRows(items, category, containerId) {
+            const container = document.getElementById(containerId);
+            container.replaceChildren();
+
+            items.forEach(item => {
+                const row = document.createElement("div");
+                row.className = "power-config-row";
+
+                const label = document.createElement("label");
+                label.className = "power-config-name";
+                label.textContent = item.name;
+
+                const input = document.createElement("input");
+                input.className = "power-config-input";
+                input.type = "number";
+                input.min = "0";
+                input.step = "0.1";
+                input.value = item.watts;
+                input.dataset.category = category;
+                input.dataset.name = item.name;
+                input.setAttribute("aria-label", item.name + " watts");
+
+                row.append(label, input);
+                container.appendChild(row);
+            });
+        }
+
+        renderRows(config.cpus, "cpus", "powerCpuRows");
+       renderRows(config.gpus, "gpus", "powerGpuRows");
+
+       renderMiners();
+       loadGpuMiners();
+
+        status.textContent = "";
+    } catch (error) {
+        console.error("Power configuration error:", error);
+        status.textContent = "ERROR LOADING CONFIGURATION";
+        status.style.color = "#e05b5b";
+    }
+}
+
+async function savePowerConfig() {
+    const status = document.getElementById("powerConfigStatus");
+    const button = document.getElementById("savePowerConfig");
+
+    const payload = {
+        electricity_rate: Number(
+            document.getElementById("powerConfigRate").value
+        ),
+        cpus: [],
+        gpus: []
+    };
+
+    document.querySelectorAll(
+        "#powerConfigPanel input[data-category]"
+    ).forEach(input => {
+        payload[input.dataset.category].push({
+            name: input.dataset.name,
+            watts: Number(input.value)
+        });
+    });
+
+    button.disabled = true;
+    status.style.color = "#e87918";
+    status.textContent = "SAVING...";
+
+    try {
+        const response = await fetch("/api/power/config", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "HTTP " + response.status);
+        }
+
+        status.style.color = "#70c98a";
+        status.textContent = "SAVED SUCCESSFULLY";
+
+        await loadPowerConfig();
+        await loadMinerManagement();
+        await updatePower();
+
+        updateManagedMinerWatts(payload);
+
+    } catch (error) {
+        console.error("Power configuration save error:", error);
+        status.style.color = "#e05b5b";
+        status.textContent = "SAVE ERROR: " + error.message;
+    } finally {
+        button.disabled = false;
+    }
+}
+
+document.getElementById("savePowerConfig")
+    .addEventListener("click", savePowerConfig);
+
+loadPowerConfig();
+
+
+
+
+// POOL SETUP CONFIGURATION
+
+async function loadPoolConfig() {
+    const status = document.getElementById("poolConfigStatus");
+
+    try {
+        const response = await fetch("/api/pool/config?t=" + Date.now(), {
+            cache: "no-store"
+        });
+
+        const config = await response.json();
+
+        if (!response.ok) {
+            throw new Error(config.error || "Unable to load Pool Setup.");
+        }
+
+        document.getElementById("poolConfigWallet").value =
+            config.wallet || "";
+
+        document.getElementById("poolConfigWorkers").value =
+            (config.gpu_workers || []).join("\n");
+
+    } catch (error) {
+        status.style.color = "#e05b5b";
+        status.textContent = "LOAD ERROR: " + error.message;
+    }
+}
+
+async function savePoolConfig() {
+    const button = document.getElementById("savePoolConfig");
+    const status = document.getElementById("poolConfigStatus");
+
+    const payload = {
+        wallet: document.getElementById("poolConfigWallet").value.trim(),
+        gpu_workers: document.getElementById("poolConfigWorkers")
+            .value.split(/\r?\n/)
+            .map(worker => worker.trim())
+            .filter(Boolean)
+    };
+
+    button.disabled = true;
+    status.style.color = "#e87918";
+    status.textContent = "SAVING...";
+
+    try {
+        const response = await fetch("/api/pool/config", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || result.success === false) {
+            throw new Error(result.error || "HTTP " + response.status);
+        }
+
+        status.style.color = "#70c98a";
+        status.textContent = "SAVED SUCCESSFULLY";
+
+        await loadPoolConfig();
+loadInfrastructureConfig();
+
+        status.style.color = "#70c98a";
+        status.textContent = "SAVED SUCCESSFULLY";
+
+    } catch (error) {
+        status.style.color = "#e05b5b";
+        status.textContent = "SAVE ERROR: " + error.message;
+    } finally {
+        button.disabled = false;
+    }
+}
+
+document.getElementById("savePoolConfig")
+    .addEventListener("click", savePoolConfig);
+
+
+async function loadInfrastructureConfig() {
+    const status = document.getElementById("infrastructureConfigStatus");
+
+    try {
+        const response = await fetch("/api/infrastructure/config?t=" + Date.now(), {
+            cache: "no-store"
+        });
+
+        const config = await response.json();
+
+        if (!response.ok) {
+            throw new Error(config.error || "Could not load infrastructure configuration.");
+        }
+
+        document.getElementById("infraProxyHost").value = config.proxy_host;
+        document.getElementById("infraProxyPort").value = config.proxy_port;
+        document.getElementById("infraNodeHost").value = config.node_host;
+        document.getElementById("infraNodePort").value = config.node_port;
+
+        status.style.color = "#70c98a";
+        status.textContent = "CONFIGURATION LOADED";
+
+    } catch (error) {
+        status.style.color = "#e07070";
+        status.textContent = "LOAD ERROR: " + error.message;
+    }
+}
+
+
+async function saveInfrastructureConfig() {
+    const button = document.getElementById("saveInfrastructureConfig");
+    const status = document.getElementById("infrastructureConfigStatus");
+
+    const config = {
+        proxy_host: document.getElementById("infraProxyHost").value.trim(),
+        proxy_port: document.getElementById("infraProxyPort").value,
+        node_host: document.getElementById("infraNodeHost").value.trim(),
+        node_port: document.getElementById("infraNodePort").value
+    };
+
+    button.disabled = true;
+    status.style.color = "#d9a441";
+    status.textContent = "SAVING...";
+
+    try {
+        const response = await fetch("/api/infrastructure/config", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(config)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.error || "Save failed.");
+        }
+
+        status.style.color = "#70c98a";
+        status.textContent = "SAVED SUCCESSFULLY";
+
+    } catch (error) {
+        status.style.color = "#e07070";
+        status.textContent = "SAVE ERROR: " + error.message;
+    } finally {
+        button.disabled = false;
+    }
+}
+
+
+document.getElementById("saveInfrastructureConfig")
+    .addEventListener("click", saveInfrastructureConfig);
+
+
+
+loadPoolConfig();
+loadInfrastructureConfig();
+
+setInterval(loadGpuMiners, 10000);
+let gpuRefreshTimer = setTimeout(loadGpuMiners, 1000);
+
+
+
+
+
+// PRIVACY MODE - Mask IP addresses and ports
+(() => {
+    const button = document.getElementById("privacyModeToggle");
+    if (!button) return;
+
+    const storageKey = "miningDashboardPrivacyMode";
+    let enabled = localStorage.getItem(storageKey) === "true";
+
+    const ipPattern = /\b(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?\b/g;
+    const hasIP = value => /\b(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?\b/.test(value || "");
+
+    function restoreInputs() {
+        document.querySelectorAll("[data-privacy-original-type]").forEach(input => {
+            const originalType = input.dataset.privacyOriginalType;
+            const originalValue = input.dataset.privacyOriginalValue;
+
+            input.type = originalType;
+            if (originalValue !== undefined) input.value = originalValue;
+
+            delete input.dataset.privacyOriginalType;
+            delete input.dataset.privacyOriginalValue;
+        });
+    }
+
+    function maskInput(input) {
+        if (!hasIP(input.value) || input.dataset.privacyOriginalType) return;
+        if (input.type === "password") return;
+
+        input.dataset.privacyOriginalType = input.type;
+        input.dataset.privacyOriginalValue = input.value;
+        input.type = "password";
+        input.value = input.dataset.privacyOriginalValue;
+    }
+
+    function prepareInputs() {
+        document.querySelectorAll("input").forEach(input => {
+            if (!input.dataset.privacyBound) {
+                input.dataset.privacyBound = "true";
+
+                input.addEventListener("focus", () => {
+                    if (!input.dataset.privacyOriginalType) return;
+
+                    const originalType = input.dataset.privacyOriginalType;
+                    const originalValue = input.dataset.privacyOriginalValue;
+
+                    input.type = originalType;
+                    if (originalValue !== undefined) input.value = originalValue;
+
+                    delete input.dataset.privacyOriginalType;
+                    delete input.dataset.privacyOriginalValue;
+                });
+
+                input.addEventListener("blur", () => {
+                    if (enabled) maskInput(input);
+                });
+            }
+
+            if (enabled && document.activeElement !== input) {
+                maskInput(input);
+            }
+        });
+    }
+
+    function applyPrivacy() {
+        if (!enabled) {
+            document.querySelectorAll(".privacy-ip-mask").forEach(span => {
+                span.replaceWith(document.createTextNode(span.dataset.originalIp));
+            });
+
+            restoreInputs();
+            return;
+        }
+
+        const walker = document.createTreeWalker(
+            document.body,
+            NodeFilter.SHOW_TEXT
+        );
+
+        const nodes = [];
+
+        while (walker.nextNode()) {
+            const node = walker.currentNode;
+            const parent = node.parentElement;
+
+            if (!parent || parent.closest("script, style, textarea, button, .privacy-ip-mask")) {
+                continue;
+            }
+
+            if (hasIP(node.nodeValue)) nodes.push(node);
+        }
+
+        nodes.forEach(node => {
+            const value = node.nodeValue;
+            const fragment = document.createDocumentFragment();
+            let lastIndex = 0;
+
+            value.replace(ipPattern, (match, offset) => {
+                fragment.appendChild(
+                    document.createTextNode(value.slice(lastIndex, offset))
+                );
+
+                const span = document.createElement("span");
+                span.className = "privacy-ip-mask";
+                span.dataset.originalIp = match;
+                span.textContent = "••••••••••••";
+                fragment.appendChild(span);
+
+                lastIndex = offset + match.length;
+                return match;
+            });
+
+            fragment.appendChild(
+                document.createTextNode(value.slice(lastIndex))
+            );
+
+            node.replaceWith(fragment);
+        });
+
+        prepareInputs();
+    }
+
+    function updateButton() {
+        button.innerHTML = enabled
+            ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path d="m3 3 18 18"/></svg>'
+            : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+
+        button.setAttribute("aria-pressed", String(enabled));
+        button.title = enabled ? "Show IP addresses" : "Hide IP addresses";
+        button.setAttribute("aria-label", button.title);
+    }
+
+    button.addEventListener("click", () => {
+        enabled = !enabled;
+        localStorage.setItem(storageKey, String(enabled));
+        applyPrivacy();
+        updateButton();
+    });
+
+    const observer = new MutationObserver(() => {
+        if (enabled) applyPrivacy();
+    });
+
+    updateButton();
+    applyPrivacy();
+
+    observer.observe(document.body, {
+        childList: true,
+        subtree: true
+    });
+})();
+
+</script>
+
+</body>
+</html>
