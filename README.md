@@ -2,6 +2,8 @@
 
 A self-hosted dashboard to monitor and manage a Monero mining farm, including CPU and GPU miners.
 
+<img width="1097" height="932" alt="image" src="https://github.com/user-attachments/assets/3c1d4b69-5740-4802-abe9-ff1f1bb37db9" />
+
 ## Features
 
 - Monitor CPU and GPU miners.
